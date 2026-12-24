@@ -1,0 +1,197 @@
+{
+  "city": "Cambridge, UK (Pilot)",
+  "origin": {
+    "name": "Great St Mary's",
+    "lat": 52.2053,
+    "lon": 0.117
+  },
+  "chunkSize": 250.0,
+  "bbox": {
+    "west": 0.11,
+    "south": 52.2,
+    "east": 0.125,
+    "north": 52.21
+  },
+  "chunks": [
+    {
+      "cx": -2,
+      "cz": -3,
+      "file": "chunks/chunk_-2_-3.glb",
+      "kb": 4.8
+    },
+    {
+      "cx": -2,
+      "cz": -2,
+      "file": "chunks/chunk_-2_-2.glb",
+      "kb": 9.1
+    },
+    {
+      "cx": -2,
+      "cz": -1,
+      "file": "chunks/chunk_-2_-1.glb",
+      "kb": 8.7
+    },
+    {
+      "cx": -2,
+      "cz": 0,
+      "file": "chunks/chunk_-2_0.glb",
+      "kb": 9.3
+    },
+    {
+      "cx": -2,
+      "cz": 1,
+      "file": "chunks/chunk_-2_1.glb",
+      "kb": 12.5
+    },
+    {
+      "cx": -2,
+      "cz": 2,
+      "file": "chunks/chunk_-2_2.glb",
+      "kb": 7.1
+    },
+    {
+      "cx": -1,
+      "cz": -3,
+      "file": "chunks/chunk_-1_-3.glb",
+      "kb": 8.2
+    },
+    {
+      "cx": -1,
+      "cz": -2,
+      "file": "chunks/chunk_-1_-2.glb",
+      "kb": 21.5
+    },
+    {
+      "cx": -1,
+      "cz": -1,
+      "file": "chunks/chunk_-1_-1.glb",
+      "kb": 24.2
+    },
+    {
+      "cx": -1,
+      "cz": 0,
+      "file": "chunks/chunk_-1_0.glb",
+      "kb": 16.6
+    },
+    {
+      "cx": -1,
+      "cz": 1,
+      "file": "chunks/chunk_-1_1.glb",
+      "kb": 25.5
+    },
+    {
+      "cx": -1,
+      "cz": 2,
+      "file": "chunks/chunk_-1_2.glb",
+      "kb": 14.3
+    },
+    {
+      "cx": 0,
+      "cz": -3,
+      "file": "chunks/chunk_0_-3.glb",
+      "kb": 7.0
+    },
+    {
+      "cx": 0,
+      "cz": -2,
+      "file": "chunks/chunk_0_-2.glb",
+      "kb": 25.6
+    },
+    {
+      "cx": 0,
+      "cz": -1,
+      "file": "chunks/chunk_0_-1.glb",
+      "kb": 32.1
+    },
+    {
+      "cx": 0,
+      "cz": 0,
+      "file": "chunks/chunk_0_0.glb",
+      "kb": 28.1
+    },
+    {
+      "cx": 0,
+      "cz": 1,
+      "file": "chunks/chunk_0_1.glb",
+      "kb": 28.6
+    },
+    {
+      "cx": 0,
+      "cz": 2,
+      "file": "chunks/chunk_0_2.glb",
+      "kb": 11.1
+    },
+    {
+      "cx": 1,
+      "cz": -3,
+      "file": "chunks/chunk_1_-3.glb",
+      "kb": 5.4
+    },
+    {
+      "cx": 1,
+      "cz": -2,
+      "file": "chunks/chunk_1_-2.glb",
+      "kb": 17.4
+    },
+    {
+      "cx": 1,
+      "cz": -1,
+      "file": "chunks/chunk_1_-1.glb",
+      "kb": 21.3
+    },
+    {
+      "cx": 1,
+      "cz": 0,
+      "file": "chunks/chunk_1_0.glb",
+      "kb": 22.7
+    },
+    {
+      "cx": 1,
+      "cz": 1,
+      "file": "chunks/chunk_1_1.glb",
+      "kb": 20.5
+    },
+    {
+      "cx": 1,
+      "cz": 2,
+      "file": "chunks/chunk_1_2.glb",
+      "kb": 9.8
+    },
+    {
+      "cx": 2,
+      "cz": -3,
+      "file": "chunks/chunk_2_-3.glb",
+      "kb": 1.2
+    },
+    {
+      "cx": 2,
+      "cz": -2,
+      "file": "chunks/chunk_2_-2.glb",
+      "kb": 4.7
+    },
+    {
+      "cx": 2,
+      "cz": -1,
+      "file": "chunks/chunk_2_-1.glb",
+      "kb": 4.7
+    },
+    {
+      "cx": 2,
+      "cz": 0,
+      "file": "chunks/chunk_2_0.glb",
+      "kb": 9.5
+    },
+    {
+      "cx": 2,
+      "cz": 1,
+      "file": "chunks/chunk_2_1.glb",
+      "kb": 9.1
+    },
+    {
+      "cx": 2,
+      "cz": 2,
+      "file": "chunks/chunk_2_2.glb",
+      "kb": 4.6
+    }
+  ]
+}
