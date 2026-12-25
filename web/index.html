@@ -1,12 +1,74 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bike Cambridge</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102e32">
+<title>Bike Cambridge</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23143033'/%3E%3Cg fill='none' stroke='%23ffcd6a' stroke-width='2'%3E%3Ccircle cx='8' cy='19' r='6'/%3E%3Ccircle cx='24' cy='19' r='6'/%3E%3Cpath d='M8 19l5-9h7l-5 9-4-12H8m7 12H8M24 19L19 6h4'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<canvas id="street" aria-label="Cycle through Cambridge. Use W A S D or the arrow keys to ride."></canvas>
+<div id="shade"></div>
+<div id="hud" hidden>
+  <header>
+    <button id="brand" class="glass row" aria-label="Open ride menu">
+      <svg viewBox="0 0 54 40" class="logo" aria-hidden="true">
+        <circle cx="12" cy="26" r="10"/><circle cx="42" cy="26" r="10"/>
+        <path d="M12 26 21 11H36L24 26H12M24 26 18 6M14 6h8M42 26 34 4h7l1 3M22 28l5-4"/>
+      </svg>
+      <span><strong>Bike Cambridge</strong><span class="location row"><i data-i="pin"></i><span id="location">King’s Parade</span></span></span>
+    </button>
+    <div class="actions row">
+      <button id="map" class="gold row" title="Rides and map (M)"><i data-i="map"></i><span>Rides &amp; map</span></button>
+      <button id="sound" class="glass circle" aria-label="Sound" title="Sound (F)"><i data-i="volume"></i></button>
+      <button id="light" class="glass circle" aria-label="Lighting" title="Change time (T)"><i data-i="sun"></i></button>
+      <button id="camera" class="glass circle" aria-label="Camera" title="Camera (C)"><i data-i="camera"></i></button>
+      <button id="pause" class="glass circle" aria-label="Pause" title="Pause (Esc)"><i data-i="pause"></i></button>
+    </div>
+  </header>
+  <button class="glass" id="navigation" hidden>
+    <i data-i="arrow" id="direction"></i><span><b id="target"></b><span id="distance"></span></span>
+  </button>
+  <section class="telemetry glass">
+    <div class="dial">
+      <svg viewBox="0 0 110 104" aria-hidden="true">
+        <path d="M19 88 A48 48 0 1 1 91 88" stroke="#617072" pathLength="100"/>
+        <path id="speedarc" d="M19 88 A48 48 0 1 1 91 88" pathLength="100" stroke="var(--gold)"/>
+        <path d="M25 82 A40 40 0 1 1 85 82" stroke="#d2d4c8" stroke-dasharray=".6 5.85" stroke-width="2"/>
+      </svg>
+      <b id="speed">0</b><small>km/h</small>
+    </div>
+    <div class="metrics"><span class="row"><i data-i="route"></i><b id="trip">0.00 km</b></span>
+      <span class="row"><i data-i="clock"></i><b id="time">0:00</b></span>
+      <span class="row" title="Sprint energy"><i data-i="bolt"></i><span class="meter"><span id="effort"></span></span></span>
+    </div>
+  </section>
+  <button id="minibtn" aria-label="Open Cambridge map">
+    <canvas id="mini" width="360" height="360"></canvas><b>N</b><i data-i="expand"></i>
+  </button>
+  <button id="hints" class="glass row" title="Show all controls">
+    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Ride</span>
+    <span><kbd>Shift</kbd> Sprint</span><span><kbd>Space</kbd> Bell</span><span><kbd>?</kbd> Controls</span>
+  </button>
+  <div id="touch">
+    <div><button data-key="left" aria-label="Left"><i data-i="left"></i></button><button data-key="right" aria-label="Right"><i data-i="right"></i></button></div>
+    <button id="bell" aria-label="Ring bell"><i data-i="bell"></i></button>
+    <div><button data-key="brake" aria-label="Brake"><i data-i="brake"></i></button><button data-key="pedal" aria-label="Pedal"><i data-i="pedal"></i></button></div>
+  </div>
+  <div id="toast" role="status"></div>
+  <a id="attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · Overture Maps</a>
+</div>
+<div id="curtain">
+  <div class="splash"><div class="eyebrow">CAMBRIDGE &nbsp; / &nbsp; ENGLAND</div>
+    <h1>Bike Cambridge</h1>
+    <progress id="load" max="100" value="3"></progress>
+    <div id="status" role="status">Preparing the ride…</div>
+  </div>
+</div>
+<dialog id="panel" aria-labelledby="panelTitle"></dialog>
+<script src="./public/draco/draco_decoder.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
 </html>

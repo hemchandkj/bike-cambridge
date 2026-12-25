@@ -1,12 +1,13 @@
 {
-  "name": "temp-web",
+  "name": "bike-cambridge",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host --port 5173",
-    "build": "tsc && vite build",
-    "preview": "vite preview"
+    "dev": "vite --host --port 5173 --base ./",
+    "build": "node scripts/build.mjs",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.188.0",
