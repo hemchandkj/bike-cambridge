@@ -1,5 +1,6 @@
-import {line,seed,TAU} from './cityData.js';
-import {Batch,canvasMap} from './materials.js';
+import {streets,paradeShop,corpusClock} from './parade.js';
+import {seed} from './cityData.js';
+import {Batch} from './materials.js';
 import * as T from 'three';
 
 const trim=0xe2cda9, dark=0x8a795f, ashlar=0xc7b189, iron=0x263438;
@@ -41,7 +42,12 @@ function gate(B,x,z,a,h,w){
   for(const v of [.14,.39,.57])box(0,h*v,.37,w,.12,.08,0x251d1b);
 }
 function pier(B,x,z,w,h){
-  B.box(x,h/2,z,w*.88,h,w*.88,ashlar);
+  B.box(x,h/2,z,w*.88,h,w*.88,0xf3ece0,0,'stone');
+  if(w>1)for(const a of [-1,1])for(const b of [-1,1]){
+    const X=x+a*w*.426,Z=z+b*w*.426;
+    B.post(X,.1,Z,w*.059,h-.2,0xcdbb9e,w*.054,6);
+    for(const k of [.033,.331,.71,.98])B.post(X,h*k,Z,w*.071,.19,trim,w*.078,6);
+  }
   for(const k of [.03,.33,.71,.98])B.box(x,h*k,z,w,.19,w,trim);
   pinnacle(B,x,z,h-.35,w*.35,h+2.4);
 }
@@ -69,7 +75,7 @@ function chapel(B){
     const point=v=>p(end,v);
     wall(B,...point(-10.8),...point(10.8),29.85,'stone',2);
     const offset=end>0?.25:-.25;
-    wall(B,...p(end+offset,-7.2),...p(end+offset,7.2),27.2,'gothic',1/3,3,0xffffff,1/3);
+    wall(B,...p(end+offset,-7.2),...p(end+offset,7.2),27.2,'east',1,3);
     for(const h of [1.1,3.2,27.7,29.5])B.box(x,h,z,1.12,.42,22.4,trim,-.136);
     for(let i=-9;i<=9;i++){
       const [xx,zz]=p(end,i*1.08);B.box(xx,30.45,zz,.52,1.5,.29,ashlar,-.136);
@@ -99,9 +105,12 @@ function chapel(B){
     }
   }
   B.box(20.2,8,106,8.8,16,17,ashlar,-.136,'stone');
-  wall(B,23.48,97.5,25.87,114.5,15.87,'gothic',1,7.5);
-  for(const h of [1,7.5,15.6,16.14])B.box(20,h,106,9.65,.42,17.65,trim,-.136);
-  gate(B,25.08,106,-1.707,7.4,5.8);
+  wall(B,23.9,97.5,26.25,114.5,16.09,'wilkins',1,.14);
+  for(const h of [16.14])B.box(20,h,106,9.65,.42,17.65,trim,-.136);
+  for(let i=0;i<6;i++){
+    const v=-7.6+i*3.04;
+    if(Math.abs(v)>3)B.post(25.18+v*.137,.16,106+v,.106,15.92,0xb6a68b,.091);
+  }
   for(const [x,z] of [[24,98],[26.3,114],[14,99],[16,115]])pier(B,x,z,2.5,18.5);
   for(let j=-5;j<=5;j++)B.box(24.7+j*.18,16.77,106+j*1.35,.78,1,1,trim,-.136);
 }
@@ -137,11 +146,15 @@ function church(B){
   // Trinity Great Gate and St John's
   for(const [x,z,a] of [[69.32,-186,-1.906],[54.2,-258,-1.56]]){
     B.box(x-3.2,8.4,z,16,16.8,7.8,0xae6b51,a,'stone');
-    const p=u=>[x+u*Math.cos(a)-1.1*Math.sin(a),z+u*Math.sin(a)+1.1*Math.cos(a)];
-    wall(B,...p(-7),...p(7),16.6,'brick',1,0,0xd2b3a3);
+    const p=u=>[x+u*Math.cos(a)-1.63*Math.sin(a),z+u*Math.sin(a)+1.63*Math.cos(a)];
+    wall(B,...p(7),...p(-7),16.7,z< -210?'johns':'trinity',1,.12);
     for(const k of [-7,7]){const [X,Z]=p(k);pier(B,X,Z,2.2,18)}
-    const [u,v]=p(0);
-    gate(B,u,v,a,7.5,4.6);
+
+    for(const k of [-3.32,3.32]){
+      const [X,Z]=p(k);
+      B.box(X,8.25,Z,.3,16.5,.42,0xb99572,a);
+      for(const y of [1.24,6.9,11.5,16.24])B.box(X,y,Z,.47,.26,.59,trim,a);
+    }
     for(let i=-5;i<=5;i++){const [X,Z]=p(i*1.15);B.box(X,17,Z,.83,1.21,.8,trim,a)}
   }
   for(let i=0;i<16;i++){
@@ -169,31 +182,18 @@ export function buildCity(city,scene,mats){
       B.tri(key,[ax,y??h,az],[bx,y??h,bz],[cx,y??h,cz],0xffffff,[ax/scale,-az/scale],[bx/scale,-bz/scale],[cx/scale,-cz/scale]);
     }
   }
-  for(const s of city.roads){
-    if(!s.paved)continue;
-    const {ax,az,bx,bz,ux,uz,width,length}=s;
-    const main=s.name==='King’s Parade',type=s.type==='setts'?'setts':'road';
-    const strip=(l,r,y,col,key='plain')=>{
-      const p=(x,z,k,t)=>[x+k*uz+ux*t,y,z-k*ux+uz*t];
-      B.quad(key,p(ax,az,l,-.07),p(bx,bz,l,.07),p(bx,bz,r,.07),p(ax,az,r,-.07),col,length/4.5,(r-l)/4.5);
-    };
-    // A staggered height prevents coplanar overlaps at street junctions.
-    const lev=.091+.004*rand(),w=width/2;
-    strip(-w-1.78,w+1.78,.047+rand()*.003,0xfff8ee,'path');
-    strip(-w,w,lev,main?0xdbd7d2:0xf1ebe4,type);
-    if(length>3)for(const side of [-1,1]){
-      strip(side*(w+.04),side*(w+.26),lev+.003,0xb2ab9e);
-      strip(side*(w-.08),side*(w+.04),lev+.003,0x625d55);
-      if(type==='road'&&length>9){
-        for(const q of [.19,.315])strip(side*(w-q),side*(w-q-.068),lev+.005,0xdab95d);
-      }
-    }
-  }
+  streets(city,B);
+  const facades=new Set();
   for(const s of city.walls){
     const {ax,az,bx,bz,ux,uz,length,h,low}=s,x=(ax+bx)*.5,z=(az+bz)*.5;
     if((h>27&&x<22&&x>-84&&z>39&&z<83)||(h<3&&x>26&&x<41&&z>70&&z<85))continue;
+    const signature=[ax,az,bx,bz].map(n=>Math.round(n*7)).join();
+    if(facades.has(signature))continue;
+    facades.add(signature);
+    if(x>48&&x<59&&z>40&&z<74&&length>8&&uz>.75)continue;
+    if(paradeShop(B,s))continue;
     const a=Math.atan2(uz,ux),shop=x>46&&x<64&&z>23&&z<161&&Math.abs(uz)>.7;
-    const key=length<1.85||h<4?'stone':shop||s.kind==='modern'&&rand()>.4?'shop':s.kind==='brick'?'brick':'college';
+    const key=x< -144&&x> -213&&z> -90&&z< -51?'brick':length<1.85||h<4?'stone':shop||s.kind==='modern'&&rand()>.4?'shop':s.kind==='brick'?'brick':'college';
     const bits=key==='shop'?2:4;
     const U=Math.max(1,Math.round(length/(key==='shop'?5.9:3)))/bits;
     const rep=key==='stone'?length/6:U;
@@ -206,52 +206,29 @@ export function buildCity(city,scene,mats){
     if(length<5)continue;
     B.box(x,h-.4,z,length,.13,.24,dark,a);
     B.box(x,.27,z,length,.42,.23,0x867b6d,a);
+    if(z>161&&z<180&&x>43&&x<77)continue;
     const pitch=Math.min(2.85,length*.31);
     const top=(X,Z)=>[X+uz*2.3,h+pitch,Z-ux*2.3];
     B.quad('roof',[ax,h,az],[bx,h,bz],top(bx,bz),top(ax,az),rand()>.78?0xffb08b:0xe1e4e7,length/5,.62);
-    B.tri('roof',[ax,h,az],top(ax,az),[ax,h+pitch,az]);
-    B.tri('roof',[bx,h,bz],top(bx,bz),[bx,h+pitch,bz]);
+    B.tri('roof',[ax,h,az],top(ax,az),[ax+uz*2.3,h,az-ux*2.3]);
+    B.tri('roof',[bx,h,bz],top(bx,bz),[bx+uz*2.3,h,bz-ux*2.3]);
     if(rand()>.5){
       B.box(x+uz*1.8,h+1.55,z-ux*1.8,.94,3.4,.65,0x976454,a);
       for(const j of [-.24,.24])B.post(x+uz*1.8+ux*j,h+3.1,z-ux*1.8+uz*j,.17,.67,0x99634b);
     }
   }
   chapel(B);church(B);
+  for(const [a,b,w,d] of [[16,38,40,51],[41,48,46,51]]){
+    B.quad('grass',[14,.06,a],[50,.06,a],[47,.06,b],[14,.06,b],0xffffff,7,4);
+  }
+  B.quad('grass',[4,.065,24],[49.8,.065,24],[46.12,.065,51],[4,.065,51],0xd4dbcc,8,5);
+  B.quad('grass',[19,.066,51],[46,.066,51],[40.1,.066,99.7],[24,.066,99.7],0xbae1bc,5,9);
+  B.quad('grass',[24,.066,112],[39.65,.066,112],[38.14,.066,155],[23,.066,155],0xdce6ca,4,9);
   B.quad('grass',[20,.042,66],[41,.042,62],[37,.042,96],[25,.042,96],0xc4dbad,3,4);
   B.quad('grass',[26,.042,118],[37,.042,117],[36,.042,148],[29,.042,150],0xc8dfac,2,4);
   const ground=new T.Mesh(new T.PlaneGeometry(3000,3000),mats.path.clone());
   ground.material.vertexColors=false;ground.material.map=mats.path.map.clone();ground.material.map.repeat.set(510,510);
   ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
   B.emit(scene,mats);
-  signs(scene);
-}
-
-function signs(scene){
-  function plaque(x,y,z,a,text,w,h,scheme){
-    const map=canvasMap(512,(c,n,height)=>{
-      if(scheme==='clock'){
-        c.fillStyle='#202729';c.fillRect(0,0,n,n);
-        c.translate(256,256);
-        for(let i=0;i<94;i++){
-          c.strokeStyle=['#ffed93','#b88329','#f7c454','#916629'][i%4];
-          c.lineWidth=3.4;c.beginPath();c.arc(0,0,236-i*2.5,0,TAU);c.stroke();
-        }
-        for(let i=0;i<60;i++){
-          c.rotate(TAU/60);c.fillStyle=i%5?'#3d3628':'#292817';c.fillRect(-3,172,6,i%5?21:41);
-        }
-        return;
-      }
-      c.fillStyle=scheme;c.fillRect(0,0,n,height);
-      c.fillStyle='#fff4cd';c.strokeStyle='#f3ce89';c.lineWidth=3;c.strokeRect(6,6,n-12,height-12);
-      c.textAlign='center';c.textBaseline='middle';c.font='bold 41px Georgia,serif';c.fillText(text,n/2,height/2+2,n-44);
-    },Math.round(h/w*512));
-    const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map,side:T.DoubleSide}));
-    o.rotation.y=a;o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);
-  }
-  plaque(48.14,1.95,168.5,-2.32,'',2.3,2.3,'clock');
-  plaque(47.18,3.64,145.85,-1.55,'THE PRINT ROOM',5.5,.7,'#293b39');
-  plaque(47.72,3.61,131.4,-1.54,'PARADE BOOKS',5.7,.73,'#6c2e2b');
-  plaque(52.9,3.58,112.35,-1.53,'TEA  &  CAKES',5.2,.7,'#345454');
-  plaque(54.51,3.6,87.4,-1.45,'CAMBRIDGE BOOKS',5.9,.74,'#6e3434');
-  plaque(55.86,4.02,63.1,-1.52,'KING’S PARADE',3.7,.59,'#384754');
+  return corpusClock(scene,mats);
 }

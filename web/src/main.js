@@ -29,7 +29,8 @@ async function start(){
     return tile;
   }));
   const city=new City(graph,tiles.flat()),bike=new Bike(),save=readSave();
-  const state={city,bike,save,trip:new Trip(city,bike,save),elevation,time:0,view:0,mode:0,orbit:-.29,pitch:.012,bell:0,paused:false,snap:true};
+  bike.set(44.6,132,.058);
+  const state={city,bike,save,trip:new Trip(city,bike,save),elevation,time:0,view:1,mode:0,orbit:-.224,pitch:.073,bell:0,paused:false,snap:true};
   const sound=new Sound(save);
   progress(65,'Opening the college gates…');
   await new Promise(r=>setTimeout(r,20));
@@ -40,6 +41,7 @@ async function start(){
     $('status').textContent='Graphics interrupted. Reload to ride again.';
   });
   const render=await world3D(canvas,city,path=>window.cambridgeAssets?.[path]||'./public/'+path);
+  state.renderer=render;
   const ui=interfaceFor(state,sound,()=>{state.snap=true;state.orbit=0;state.pitch=0;state.sight=false});
   progress(96,'Unlocking your bike…');
   render(state,0,true);ui.draw();
@@ -53,11 +55,11 @@ async function start(){
     if(!state.paused){
       state.time+=dt;const key=ui.input(dt);
       const steps=Math.max(1,Math.ceil(dt*100));
-      for(let i=0;i<steps;i++)bike.step(dt/steps,key,city,ui.notify);
+      for(let i=0;i<steps;i++)bike.step(dt/steps,state.scenic?.input(bike)??key,city,message=>{state.scenic=null;ui.notify(message)});
       state.trip.tick(dt,ui.notify,ui.finish);
       elapsed+=dt;
       if(elapsed>=.085||state.snap){elapsed=0;ui.draw()}
-      render(state,dt,state.snap);state.snap=false;
+      render(state,dt,state.snap);ui.weather();state.snap=false;
     }
     requestAnimationFrame(frame);
   }

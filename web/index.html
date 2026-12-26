@@ -10,6 +10,7 @@
 </head>
 <body>
 <canvas id="street" aria-label="Cycle through Cambridge. Use W A S D or the arrow keys to ride."></canvas>
+<canvas aria-hidden="true" id="rain" hidden></canvas>
 <div id="shade"></div>
 <div id="hud" hidden>
   <header>
@@ -31,7 +32,7 @@
   <button class="glass" id="navigation" hidden>
     <i data-i="arrow" id="direction"></i><span><b id="target"></b><span id="distance"></span></span>
   </button>
-  <section class="telemetry glass">
+  <button id="gears" class="telemetry glass" title="Change gear (G)" aria-label="Shift gear">
     <div class="dial">
       <svg viewBox="0 0 110 104" aria-hidden="true">
         <path d="M19 88 A48 48 0 1 1 91 88" stroke="#617072" pathLength="100"/>
@@ -44,13 +45,14 @@
       <span class="row"><i data-i="clock"></i><b id="time">0:00</b></span>
       <span class="row" title="Sprint energy"><i data-i="bolt"></i><span class="meter"><span id="effort"></span></span></span>
     </div>
-  </section>
+    <span id="gear">2</span>
+  </button>
   <button id="minibtn" aria-label="Open Cambridge map">
     <canvas id="mini" width="360" height="360"></canvas><b>N</b><i data-i="expand"></i>
   </button>
   <button id="hints" class="glass row" title="Show all controls">
     <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Ride</span>
-    <span><kbd>Shift</kbd> Sprint</span><span><kbd>Space</kbd> Bell</span><span><kbd>?</kbd> Controls</span>
+    <span><kbd>Space</kbd> Bell</span><span><kbd>V</kbd> Scenic ride</span><span><kbd>?</kbd> Controls</span>
   </button>
   <div id="touch">
     <div><button data-key="left" aria-label="Left"><i data-i="left"></i></button><button data-key="right" aria-label="Right"><i data-i="right"></i></button></div>

@@ -1,4 +1,4 @@
-// Produce one portable HTML. Every module is mapped by name to a data URL,
+// Produce one portable HTML. Every module is mapped by name to a local blob URL,
 // so opening the build from disk never needs a server or an external CDN.
 import {readFileSync,mkdirSync,writeFileSync,readdirSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
@@ -16,9 +16,12 @@ for(const key of ['manifest','graph']){
 for(const {file} of assets['world/manifest.json'].chunks){
   assets['world/'+file]=readFileSync('public/world/'+file).toString('base64');
 }
-for(const file of ['colleges','elm']){
-  const k='art/'+file+'.webp';
-  assets[k]='data:image/webp;base64,'+readFileSync('public/'+k).toString('base64');
+for(const [dir,mime] of [['art','image/webp'],['sfx','audio/mpeg']]){
+  for(const file of readdirSync('public/'+dir).sort()){
+    if(!/\.(mp3|webp)$/.test(file))continue;
+    const key=dir+'/'+file;
+    assets[key]='data:'+mime+';base64,'+readFileSync('public/'+key).toString('base64');
+  }
 }
 const payload=gzipSync(JSON.stringify({modules,assets}),{level:9}).toString('base64');
 const loader=`<script>

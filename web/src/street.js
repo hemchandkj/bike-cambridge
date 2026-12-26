@@ -3,41 +3,7 @@ import {line,seed,bridges,arch,TAU,dist} from './cityData.js';
 import * as T from 'three';
 
 const iron=0x203030,stone=0xd1bb96;
-function bridge(B,s){
-  const w=s.width/2,n=32,wood=s.kind==='wood',metal=s.kind==='steel',covered=s.kind==='covered';
-  const p=(i,y,b)=>{
-    const t=s.length*i/n;
-    return [s.ax+s.ux*t-s.uz*b,.105+y+arch(s,t),s.az+s.uz*t+s.ux*b];
-  };
-  const rail=wood?0x916343:metal?0x435252:stone;
-  const beam=(i,j,y,u,k,width=.11)=>{
-    const a=p(i,y,k),b=p(j,u,k);
-    B.quad('plain',a,b,p(j,u+width,k),p(i,y+width,k),rail);
-  };
-  for(let i=0;i<n;i++){
-    B.quad(wood?'plain':'setts',p(i,0,-w),p(i+1,0,-w),p(i+1,0,w),p(i,0,w),
-      wood?(i%2?0xb9875d:0xb07c57):0xffffff,s.length/(5*n),w*.4,i*s.length/(5*n));
-    for(const k of [-w,w]){
-      const [x,y,z]=p(i,0,k);
-      for(const h of [.16,1.09])beam(i,i+1,h,h,k,.13);
-      beam(i,i+1,-.31,0-.31,k,.35);
-      B.box(x,y+.55,z,metal?.06:.16,1.18,metal?.06:.16,rail);
-      if(wood||metal){
-        beam(i,i+1,.16,1.13,k,.09);beam(i,i+1,1.13,.16,k,.09);
-        if(wood)beam(i,i+4,-.2,.9,k,.13);
-      }else if(i%4===0)B.box(x,y+.67,z,.48,1.4,.48,0xc2ab8d);
-      if(covered){
-        if(i%3===0){
-          B.box(x,y+2.1,z,.39,4.2,.39,stone);
-          B.post(x,y+4,z,.36,1.24,stone,.045,5);
-          beam(i,i+1,2.56,3.35,k,.31);beam(i+1,i+2,3.35,3.35,k,.31);beam(i+2,i+3,3.35,2.56,k,.31);
-        }
-        beam(i,i+1,3.57,3.57,k,.67);
-      }
-    }
-    if(covered)B.quad('roof',p(i,4,-w),p(i+1,4,-w),p(i+1,4,w),p(i,4,w));
-  }
-}
+import {bridge} from './river.js';
 function lamp(B,x,z){
   B.post(x,.05,z,.17,.5,iron,.14);
   B.post(x,.55,z,.099,3.37,iron,.055,7);
@@ -74,6 +40,7 @@ export function streetLife(scene,city,mats){
   city.block(105,-356,7.8);
   const trees=[];
   function tree(x,z,h,force=false){
+    if(!force&&x>16&&x<52&&z>32&&z<160)return;
     if(!force&&(city.nearest(x,z).d<4||city.wall(x,z,2)||city.wet(x,z)||!city.grass(x,z)))return;
     if(trees.some(p=>dist(p,{x,z})<7))return;
     trees.push({x,z});city.block(x,z,.25);
@@ -85,7 +52,7 @@ export function streetLife(scene,city,mats){
     B.shadow(x,.103,z,h*.45);
   }
   for(let i=0;i<2450;i++)tree(rand()*950-450,rand()*1000-460,9+rand()*11);
-  for(const [x,z,h] of [[33,134,13],[31,84,7],[29,36,11],[46,7,14],[13,10,12],[58,-64,11],[59,-88,10],[-5,134,12],[-234,67,16],[-215,91,14],[-215,124,14],[-162,113,15],[-159,158,12],[-233,6,15]])tree(x,z,h,true);
+  for(const [x,z,h] of [[27,30,15.9],[15,12,12],[-232,-48,14],[-226,-34,11],[-242,-24,13],[-239,-56,13],[58,-64,11],[59,-88,10],[-5,134,12],[-234,67,16],[-215,91,14],[-215,124,14],[-162,113,15],[-159,158,12],[-233,6,15]])tree(x,z,h,true);
   for(let j=0;j<21;j++){
     const z=-148+15*j;
     tree(-236+(z+148)*.10,z+rand()*5,13+rand()*7);
@@ -105,6 +72,13 @@ export function streetLife(scene,city,mats){
   }
   function fence(ax,az,bx,bz){
     const s=line(ax,az,bx,bz),a=Math.atan2(s.uz,s.ux);
+    if(az>14){
+      const x=(ax+bx)*.5,z=(az+bz)*.5;
+      B.box(x,.28,z,s.length,.55,.33,0xbdaa89,a,'stone');
+      B.box(x,.57,z,s.length,.105,.45,0xd1c1a4,a);
+      for(let i=.03;i<s.length;i+=1.48)B.box(ax+i*s.ux,.571,az+i*s.uz,.009,.11,.458,0x8a8271,a);
+      city.solid.add(s,1);return;
+    }
     for(let i=0;i<s.length;i+=.245){
       const x=ax+i*s.ux,z=az+i*s.uz,main=Math.round(i/.245)%14===0;
       B.box(x,.88,z,main?.11:.036,main?1.74:1.47,main?.11:.036,iron,a);
@@ -117,8 +91,8 @@ export function streetLife(scene,city,mats){
   fence(38.15,155,39.6,112);fence(40,100,46.2,51);fence(48,38,51,20);fence(51,9,50,-28);
   for(let i=0;i<13;i++){
     const x=39.1+i*.052,z=151-i*2.98;
-    B.post(x,.05,z,.12,.83,0xa79b87,.102);
-    B.post(x,.88,z,.136,.12,0xd2c8aa,.052);
+    B.post(x,.05,z,.077,.77,0x393832,.064);
+    B.post(x,.82,z,.076,.07,0x4b4846,.052);
   }
   for(const [x,z,n] of [[39.9,136,6],[41.65,96,5],[45.5,60,6],[51.9,6,8],[60.79,38,3],[114,10,5],[70,-146,5]]){
     for(let j=0;j<n;j++){
@@ -141,6 +115,8 @@ export function streetLife(scene,city,mats){
     for(let n=0;n<9;n++)B.box(x-2.56+n*.64,2.78,z,.64,.47,5,n%2?0xffebcc:c);
     for(const u of [-2.49,2.49])for(const v of [-2,2])B.box(x+u,1.53,z+v,.08,3,.08,iron);
   }
+  B.emit(scene,mats);
+  const festive=new T.Group();scene.add(festive);
   // Festive evergreen near the railings and garlands across the market.
   for(const [x,z,h] of [[34,120,7.7],[136,-20,10],[30,-2,8]]){
     for(let i=0;i<5;i++)B.post(x,.42+h*i*.139,z,h*(.3-i*.039),h*.42,0x19483a,0,11);
@@ -150,7 +126,7 @@ export function streetLife(scene,city,mats){
     }
     B.post(x,h,z,.34,.59,0xffd065,.02,5,'bulb');
   }
-  B.emit(scene,mats);
+  B.emit(festive,mats);
   const festoon=new T.Group();
   const wire=new Batch();
   for(let j=0;j<6;j++){
@@ -162,22 +138,5 @@ export function streetLife(scene,city,mats){
     }
   }
   wire.emit(festoon,mats);scene.add(festoon);
-  const boats=[];
-  for(const [x,z,a] of [[-210,-34,.07],[-202,11,.08],[-196,96,.09],[-189,153,.12],[-214,-91,.07],[-132,336,.46],[-99,-318,-.14]]){
-    const boat=new T.Group(),C=new Batch(50);
-    C.box(0,0,0,1.28,.31,6.7,0x572e1a);
-    for(const side of [-1,1])C.box(side*.63,.26,0,.1,.33,6.7,0x8f5a37);
-    for(let i=0;i<4;i++)C.box(0,.29,-2+i*1.2,1.22,.11,.34,0xbf956b);
-    C.box(0,.31,2.71,1.24,.21,1.24,0x9f744a);
-    C.post(0,.36,2.7,.205,.79,0x283033);C.post(0,1.13,2.7,.24,.62,0xe6ddcf);
-    C.post(0,1.71,2.68,.143,.26,0xc6956f);C.post(0,1.93,2.68,.246,.044,0xd9b976);
-    C.post(.45,-.55,2.72,.03,4.75,0x937057);
-    C.emit(boat,mats);boat.rotation.y=a;scene.add(boat);
-    boats.push({x,z,a,boat});
-  }
-  return (time,mode)=>{festoon.visible=mode===3;boats.forEach(({boat,x,z,a},i)=>{
-    const p=6*Math.sin(time*.16+i);
-    boat.position.set(x+p*Math.sin(a),.089+.027*Math.sin(time+i),z+p*Math.cos(a));
-    boat.rotation.z=.025*Math.cos(time*1.3+i);
-  })};
+  return (time,mode)=>{festoon.visible=mode===3;festive.visible=mode===3};
 }

@@ -57,9 +57,10 @@ export const sights = [
 
 // Absolute camera yaw and upward tilt on arrival. The bike itself stays
 // aligned to the street so it is safe to pedal out of the view.
+export const approaches={2:[79.25,-183,-.29],3:[61.7,-254,-.16]};
 export const views=[
-  [-1.62,.23],[1.31,.19],[-1.94,.18],[-2.08,.18],[.97,.24],[-.03,.04],
-  [1.39,.035],[-.82,.055],[.54,.04],[1.01,.075],[1.22,.025],[1.58,.07],[.19,.035],[-2.04,.16],
+  [-1.62,.23],[1.31,.19],[-1.15,.64],[-1.02,.665],[.97,.24],[-.03,.04],
+  [2.11,.128],[-.82,.055],[.54,.04],[1.01,.075],[1.22,.025],[1.58,.07],[.19,.035],[-2.04,.16],
 ];
 
 export const rides=[

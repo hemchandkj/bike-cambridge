@@ -105,3 +105,53 @@ test('all 182 directed landmark routes stay clear of walls and rails',()=>{
     }
   }
 });
+
+import {Scenic,tours} from '../src/scenic.js';
+for(const [id,tour] of tours.entries())test(tour.name+' reaches the finish under pedal power and stops',()=>{
+  for(const gear of [1,2,3]){
+    const b=new Bike(),guide=new Scenic(b,id);
+    b.gear=gear;
+    for(let i=0;i<15000&&!guide.done;i++){
+      b.step(.01,guide.input(b),city,message=>assert.fail(message+' at '+b.x+', '+b.z));
+      if(id===1&&b.x< -190&&i%20===0){
+        const near=city.nearest(b.x,b.z);
+        assert.ok(near.d<near.s.width/2,'Stay on the approach to Garret Hostel Bridge');
+      }
+    }
+    assert.ok(guide.done&&dist(b,guide.end)<2,'Stopped at '+b.x+', '+b.z);
+    assert.equal(b.v,0);
+  }
+});
+test('lower gears accelerate faster and turn the cranks faster at a given speed',()=>{
+  const speeds=[],cadences=[];
+  for(const gear of [1,2,3]){
+    const b=new Bike();b.gear=gear;
+    for(let i=0;i<50;i++)b.step(.01,{pedal:true},city,assert.fail);
+    speeds.push(b.v);
+    for(let i=0;i<80;i++){b.v=4;b.step(.01,{pedal:true},city,assert.fail)}
+    cadences.push(b.cadence);
+  }
+  for(const values of [speeds,cadences])assert.ok(values[0]>values[1]&&values[1]>values[2]);
+});
+test('the opening straight passes the chapel with no input except pedalling',()=>{
+  const b=new Bike();b.set(44.6,132,.058);let nearest=Infinity;
+  for(let i=0;i<2400;i++){
+    b.step(.01,{pedal:true},city,assert.fail);
+    nearest=Math.min(nearest,dist(b,sights[0]));
+  }
+  assert.ok(nearest<6&&b.z<0);
+});
+
+import {approaches,views} from '../src/cityData.js';
+test('all fourteen sightseeing camera positions leave room to start riding',()=>{
+  assert.equal(sights.length,views.length);
+  for(const p of sights){
+    const b=new Bike();b.set(...(approaches[p.id]??[p.x,p.z,p.yaw]));
+    assert.ok(!city.wall(b.x,b.z,.51),p.name);
+    if(approaches[p.id]){
+      for(let i=0;i<520;i++)b.step(.01,{pedal:true},city,assert.fail);
+      assert.ok(b.metres>13);
+    }
+    assert.ok(views[p.id].every(Number.isFinite));
+  }
+});

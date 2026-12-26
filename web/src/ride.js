@@ -3,9 +3,9 @@ import {clamp, turn, dist, elevation, sights, rides} from './cityData.js';
 // Steering is expressed at the front axle. Integrate the rear wheel path in small
 // increments so the wheel cannot tunnel through a wall on a slow frame.
 export class Bike {
-  metres=0; movingTime=0; cadence=0; crank=0; steering=0; roll=0; effort=1;
+  gear=2; braking=false; metres=0; movingTime=0; cadence=0; crank=0; steering=0; roll=0; effort=1;
   set(x,z,yaw){
-    Object.assign(this,{x,z,yaw,v:0,steering:0,roll:0,cadence:0,bump:0,grade:0,ground:elevation(x,z)});
+    Object.assign(this,{x,z,yaw,v:0,braking:false,steering:0,roll:0,cadence:0,bump:0,grade:0,ground:elevation(x,z)});
   }
   constructor(){this.set(45.6,116,.061)}
   reset(city){
@@ -26,17 +26,20 @@ export class Bike {
     if(this.effort>.25||!key.sprint)this.spent=false;
     // ~85 kg combined mass. Wind drag, rolling resistance and slope all
     // continue to act while coasting. Power falls away at high cadence.
+    this.braking=!!key.brake&&v>.04;
     const drive=key.pedal&&!key.brake;
-    const thrust=drive?Math.min(effort?3.25:2.05,(effort?6.2:3.4)/Math.max(v,1))*
-      clamp(((effort?12.4:8.3)-v)*.65,0,1):0;
+    const gearing=[0,1.32,1,.78][this.gear];
+    const thrust=drive?Math.min((effort?3.25:2.05)*gearing,(effort?6.2:3.4)/Math.max(v,1))*
+      clamp(((effort?12.4:8.3)/Math.sqrt(gearing)-v)*.65,0,1):0;
     const dx=Math.sin(yaw),dz=-Math.cos(yaw);
     this.grade=elevation(x+dx*.5,z+dz*.5)-elevation(x-dx*.5,z-dz*.5);
     const resistance=(grass?.75:rough?.21:.115)+.0043*v*v+9.81*this.grade;
     this.v=clamp(v+h*(thrust-resistance-(key.brake?5.3:0)),0,14);
     const maxSteer=Math.min(.68,Math.atan(5.6/Math.max(v*v,1)),1.62/Math.max(v,1));
-    this.steering+=(maxSteer*dir-this.steering)*(1-Math.exp(-h*(dir?8:14)));
+    const steer=clamp(key.angle??maxSteer*dir,-maxSteer,maxSteer);
+    this.steering+=(steer-this.steering)*(1-Math.exp(-h*(dir?8:14)));
     let omega=Math.tan(this.steering)*Math.max(2.05,v)/1.07;
-    if(!dir&&near.d<road.width*.46&&v>1){
+    if(key.angle==null&&!dir&&near.d<road.width*.46&&v>1){
       // Small heading assist, which releases immediately when turning.
       const delta=turn(Math.atan2(road.ux,-road.uz)-yaw);
       const correction=Math.asin(Math.sin(delta)*Math.sign(Math.cos(delta)));
@@ -45,7 +48,7 @@ export class Bike {
     this.yaw=turn(yaw+omega*h);
     this.roll+=(Math.atan(omega*v/9.81)*.77-this.roll)*(1-Math.exp(-h*7));
     const travel=this.v*h;
-    this.cadence+=((drive?Math.min(11.8,this.v*1.46):0)-this.cadence)*(1-Math.exp(-h*8));
+    this.cadence+=((drive?Math.min(11.8,this.v*1.46*gearing):0)-this.cadence)*(1-Math.exp(-h*8));
     this.crank+=this.cadence*h;
     this.bump=rough?Math.sin(this.metres*32)*Math.min(.009,v*.002):0;
     if(!travel)return;

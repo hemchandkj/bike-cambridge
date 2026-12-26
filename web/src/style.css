@@ -128,3 +128,24 @@ dialog .eyebrow{color:#27776c;margin-bottom:10px}
 @media(max-height:530px){#brand{padding:8px 12px}#brand strong{font-size:17px}#navigation{top:76px}#minibtn{width:94px;bottom:93px}.telemetry{scale:.6;bottom:94px}#touch button{height:52px}.explore .sheet{display:grid;grid-template-columns:40% 60%}.atlas{height:100%}#atlas{width:100%;height:auto}}
 @media(max-width:385px){#brand{padding:9px 8px}.location span{max-width:99px}#brand strong{font-size:16px}.actions{gap:4px}.actions .circle,#map{width:35px;min-height:35px}#brand .location{max-width:105px}}
 @media(max-width:330px){#brand strong{font-size:14px}.actions .circle,#map{width:32px;min-height:32px}#brand{max-width:138px}}
+#rain{position:fixed;width:100%;height:100%;inset:0;pointer-events:none}
+#gear{border-radius:7px;background:#244b48;color:var(--gold);font-size:14px;padding:4px 7px}
+.telemetry{border-radius:18px;gap:12px;padding:6px 13px 6px 7px}
+.dial{width:73px;height:73px}
+.dial small{font-size:11px;bottom:6px}
+#speed{font-size:28px}
+.metrics{gap:4px}.metrics .row{font-size:13px}
+.clean #hud>*:not(#attribution,#toast){display:none}
+@media(min-width:671px) and (pointer:fine){
+  :root{--space:clamp(15px,1.7vw,25px)}
+  #brand{border-radius:16px;padding:10px 18px 10px 13px;gap:12px}
+  #brand strong{font-size:21px}.location{font-size:13px;margin-top:3px}
+  .logo{width:39px;height:33px}
+  .circle,#map{min-height:42px}.circle{width:42px}
+  #navigation{top:calc(var(--space) + 76px)}
+  #hints{bottom:30%;border-radius:40px;padding:11px 17px;font-size:13px}
+  #minibtn{width:clamp(105px,11vw,151px);border-width:4px}
+  #toast{top:calc(var(--space) + 58px)}
+}
+@media(max-width:670px),(pointer:coarse){.telemetry{scale:.73}#gear{font-size:18px}.telemetry .metrics{display:none}}
+@media(max-height:530px){.telemetry{scale:.61}#toast{top:77px}}

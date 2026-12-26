@@ -3,7 +3,10 @@ import * as T from 'three';
 import {palette,atmosphere} from './materials.js';
 import {buildCity} from './architecture.js';
 import {streetLife} from './street.js';
-import {cyclist,neighbours} from './cyclist.js';
+import {cockpit} from './cockpit.js';
+import {neighbours} from './locals.js';
+import {river} from './river.js';
+import {cyclist} from './cyclist.js';
 import {clamp,turn,project} from './cityData.js';
 
 export async function world3D(canvas,city,url){
@@ -17,11 +20,14 @@ export async function world3D(canvas,city,url){
     renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);
   }
   resize();addEventListener('resize',resize);
-  const mats=await palette(url);
+  const mats=await palette(url,renderer.software);
   const sky=atmosphere(scene,renderer,mats);
-  buildCity(city,scene,mats);
+  const clock=buildCity(city,scene,mats);
   const boats=streetLife(scene,city,mats);
   city.connect();
+  const water=river(scene,city,mats,renderer),bars=cockpit(scene,mats);
+  if(renderer.software)renderer.prepare?.(city,scene);
+
   const player=cyclist(scene,mats),traffic=neighbours(scene,city,mats);
   const lamp=new T.SpotLight(0xffecc3,0,16,.48,.62,1.55);scene.add(lamp,lamp.target);
   const marker=new T.Group(),markMat=new T.MeshBasicMaterial({color:0xffca57,transparent:true,opacity:.89,side:T.DoubleSide});
@@ -37,7 +43,7 @@ export async function world3D(canvas,city,url){
     g.rotation.x=-Math.PI/2;scene.add(g);guidance.push(g);
   }
   let yaw,frames=0,frameTime=0,previous;
-  return function render(state,dt,force=false){
+  const render=function(state,dt,force=false){
     const {bike:b,mode,view,time,orbit,pitch,trip}=state;
     const first=view===1;
     if(force||yaw===undefined||previous!==view)yaw=b.yaw;
@@ -46,11 +52,16 @@ export async function world3D(canvas,city,url){
     const angle=(first?b.yaw:yaw)+orbit+(state.rear?Math.PI:0);
     const fx=Math.sin(angle),fz=-Math.cos(angle);
     const height=b.ground+.107+b.bump;
-    const fov=state.sight?83:(first?78:view===2?57:camera.aspect<.9?69:59)+b.v*.49;
+    const fov=state.sight?75:(first?(camera.aspect<1?76:64):view===2?57:camera.aspect<.9?69:59)+b.v*.32;
+    const cadence=Math.min(1,b.cadence/9);
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
     if(first){
       camera.position.set(b.x-Math.sin(b.yaw)*.226,height+1.588,b.z+Math.cos(b.yaw)*.226);
-      camera.rotation.set((state.sight?-.046:-.26)+b.grade*.49+pitch,-angle,-b.roll*.37,'YXZ');
+      const rock=Math.sin(b.crank)*.024*cadence;
+      camera.position.x+=Math.cos(b.yaw)*rock;
+      camera.position.z+=Math.sin(b.yaw)*rock;
+      camera.position.y+=.009*Math.cos(2*b.crank)*cadence;
+      camera.rotation.set((state.sight?-.05:-.102)+b.grade*.4+pitch-.012*(b.braking?1:0),-angle,-b.roll*.235-.003*rock,'YXZ');
     }else{
       let back=state.sight?5.15:view===2?7.35:4.42;
       const high=state.sight?(b.ground>.01?3.6:2.45):view===2?5.64:2.02;
@@ -58,9 +69,15 @@ export async function world3D(canvas,city,url){
       camera.position.set(b.x-fx*back,height+high+Math.max(0,2.6-back)*.45,b.z-fz*back);
       camera.rotation.set((state.sight?(b.ground>.01?-.27:-.071):view===2?-.405:-.117)+pitch-Math.max(0,2.6-back)*.225+b.grade*.32,-angle,-b.roll*.073,'YXZ');
     }
-    player.update(b,first);player.base.rotateX(Math.atan(b.grade));sky(b,camera,mode,time,dt);traffic(b,time,state.bell);boats(time,mode);
+    player.base.visible=!first;
+    if(!first){player.update(b,false);player.base.rotateX(Math.atan(b.grade))}
+    sky(b,camera,mode,time,dt);traffic(b,time,state.bell);boats(time,mode);
+    clock?.(time,b);
+    bars(state,camera,dt,false);
+    water(b,camera,mode,time,dt);
+    bars(state,camera,dt,first);
     lamp.position.set(b.x,height+1.2,b.z);lamp.target.position.set(b.x+Math.sin(b.yaw)*5,height,b.z-Math.cos(b.yaw)*5);
-    lamp.intensity=mode>=2?23:0;
+    lamp.intensity=mode===2||mode===3?27:mode===4?10:0;
     marker.visible=!!trip.target;
     if(trip.target){
       marker.position.set(trip.target.x,state.elevation(trip.target.x,trip.target.z)+.158,trip.target.z);
@@ -87,4 +104,6 @@ export async function world3D(canvas,city,url){
       }
     }
   };
+  render.info=()=>({backend:gl?'WebGL 2':'Software',width:canvas.width,height:canvas.height});
+  return render;
 }

@@ -39,9 +39,20 @@ function surface(kind){
     c.putImageData(pixels,0,0);
   });
 }
-export async function palette(url){
+// Derive small-scale surface relief from the linear brightness gradient.
+// These are bump maps only, leaving window recesses and kerbs to real meshes.
+function relief(source){
+  const c=source.image.getContext('2d'),w=c.canvas.width,h=c.canvas.height;
+  const pixels=c.getImageData(0,0,w,h).data, bytes=new Uint8Array(w*h);
+  for(let i=0;i<bytes.length;i++)bytes[i]=(pixels[i*4]+2*pixels[i*4+1]+pixels[i*4+2])/4;
+  const t=new T.DataTexture(bytes,w,h,T.RedFormat);
+  t.flipY=true;t.wrapS=t.wrapT=T.RepeatWrapping;t.generateMipmaps=true;
+  t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.needsUpdate=true;
+  return t;
+}
+export async function palette(url,soft=false){
   const load=new T.TextureLoader();
-  const [atlas,elm]=await Promise.all(['colleges','elm'].map(id=>load.loadAsync(url('art/'+id+'.webp'))));
+  const [atlas,elm,ground,landmark,shops,sky,gloves]=await Promise.all(['colleges','elm','ground','landmark','shops','sky','gloves'].map(id=>load.loadAsync(url('art/'+id+'.webp'))));
   const textures={};
   for(const [i,kind] of ['college','brick','shop','gothic'].entries()){
     const w=atlas.image.width/2;
@@ -49,11 +60,45 @@ export async function palette(url){
   }
   atlas.dispose();
   elm.colorSpace=T.SRGBColorSpace;
-  for(const id of ['setts','path','stone','roof','road','grass','water'])textures[id]=surface(id);
+  for(const id of ['setts','roof','water'])textures[id]=surface(id);
+  for(const [img,names,size] of [[ground,['road','path','stone','grass'],640],[landmark,['wilkins','trinity','johns','east'],896]]){
+    for(const [j,k] of names.entries()){
+      const w=img.image.width/2,h=img.image.height/2;
+      textures[k]=canvasMap(size,c=>c.drawImage(img.image,(j%2)*w+4,~~(j/2)*h+4,w-8,h-8,0,0,size,size));
+    }
+    img.dispose();
+  }
+  for(const m of [sky,gloves,shops]){
+    m.colorSpace=T.SRGBColorSpace;m.anisotropy=8;
+  }
+  sky.wrapS=T.RepeatWrapping; textures.parade=shops;
   const result={};
   const mat=opts=>new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,...opts});
   for(const [k,map] of Object.entries(textures))result[k]=mat({map});
+  if(!soft)for(const name of ['stone','path','road','grass','parade','college','brick','wilkins','trinity','johns','east']){
+    const map=textures[name];
+    const roughness=name==='road'?.83:name==='east'?.36:.92;
+    result[name]=new T.MeshStandardMaterial({map,roughness,vertexColors:true,side:T.DoubleSide,
+      ...(map.isCanvasTexture&&name!=='grass'?{bumpMap:relief(map),bumpScale:name==='road'?.024:.048}:{})});
+  }
+  for(const k of ['grass','path','road','setts'])textures[k].userData.floor=k;
+  result.sky=sky;result.gloves=gloves;
   result.plain=mat({});
+  // Painted signs on each side of the hanging shop brackets.
+  for(const [id,name,background] of [[0,'BOOKS','#511f28'],[2,'TEA ROOM','#193c39'],[4,'GALLERY','#384432']]){
+    const map=canvasMap(320,c=>{
+      c.fillStyle=background;c.fillRect(0,0,320,192);
+      c.strokeStyle='#ccad74';c.lineWidth=4;c.strokeRect(8,8,304,176);
+      c.lineWidth=1;c.strokeRect(14,14,292,164);
+      c.fillStyle='#ffdfa0';c.font='bold 41px Georgia,serif';c.textAlign='center';
+      c.fillText(name,160,117,263);
+      for(const y of [55,146]){
+        c.fillRect(58,y,204,2);c.beginPath();
+        c.moveTo(145,y);c.lineTo(160,y-9);c.lineTo(175,y);c.lineTo(160,y+9);c.fill();
+      }
+    },192);
+    result['sign'+id]=mat({map});
+  }
   result.elm=mat({map:elm,alphaTest:.48});
   result.bulb=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
   result.water.emissive.setHex(0x133938);
@@ -89,8 +134,9 @@ export class Batch {
     const p=(a,b,t)=>[x+(c*a*w-s*t*d)*.5,y+b*h*.5,z+(s*a*w+c*t*d)*.5];
     const a=p(-1,-1,1),b=p(1,-1,1),e=p(1,-1,-1),f=p(-1,-1,-1);
     const A=p(-1,1,1),B=p(1,1,1),E=p(1,1,-1),F=p(-1,1,-1);
-    this.quad(key,a,b,B,A,col);this.quad(key,b,e,E,B,col);this.quad(key,e,f,F,E,col);
-    this.quad(key,f,a,A,F,col);this.quad(key,A,B,E,F,col);this.quad(key,a,f,e,b,col);
+    const repeat=key==='stone'?[w/5,h/5]:[],side=key==='stone'?[d/5,h/5]:[];
+    this.quad(key,a,b,B,A,col,...repeat);this.quad(key,b,e,E,B,col,...side);this.quad(key,e,f,F,E,col,...repeat);
+    this.quad(key,f,a,A,F,col,...side);this.quad(key,A,B,E,F,col);this.quad(key,a,f,e,b,col);
   }
   post(x,y,z,r,h,col,top=r,n=8,key='plain'){
     const pt=(i,t)=>[x+Math.cos(i*TAU/n)*(t?top:r),y+h*t,z+Math.sin(i*TAU/n)*(t?top:r)];
@@ -119,33 +165,31 @@ export class Batch {
 const color=new T.Color();
 
 export const lighting=[
-  ['Afternoon',0x3d92ce,0xfff5d9,0xe3e5d9,0xffe5bb,2.55,1.91,[48,69,78]],
+  ['Afternoon',0x3d92ce,0xfff5d9,0xe6e3d8,0xffebd1,2.05,1.84,[52,69,74]],
   ['Sunset',0x526c9f,0xffcd95,0xf6cfa8,0xffb56d,3,1.55,[-50,34,82]],
   ['Twilight',0x162854,0xed9d8b,0x747a9c,0xc3cbea,.81,1.18,[35,59,-44]],
   ['Christmas',0x172b51,0xa5bccc,0x96afc9,0xddeeff,1.08,1.51,[65,89,64]],
+  ['Rain',0x586578,0xcbd1cf,0xb3bec4,0xe2eaf3,.84,2.06,[-25,89,49]],
 ];
 
 export function atmosphere(scene,renderer,mats){
   const sky=new T.Mesh(new T.SphereGeometry(380,32,16),new T.ShaderMaterial({
-    side:T.BackSide,depthWrite:false,uniforms:{hi:{value:new T.Color()},lo:{value:new T.Color()},dir:{value:new T.Vector3()},night:{value:0}},
+    side:T.BackSide,depthWrite:false,uniforms:{hi:{value:new T.Color()},lo:{value:new T.Color()},dir:{value:new T.Vector3()},night:{value:0},skyPhoto:{value:mats.sky},rain:{value:0}},
     vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`
       varying vec3 v;
       uniform vec3 hi, lo, dir;
       uniform float night;
-      float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-      float noise(vec2 p){
-        vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-        return mix(mix(hash(a),hash(a+vec2(1,0)),f.x),mix(hash(a+vec2(0,1)),hash(a+vec2(1)),f.x),f.y);
-      }
+      uniform sampler2D skyPhoto;
+      uniform float rain;
       void main(){
         vec3 ray=normalize(v); float h=max(0.,ray.y);
-        vec3 col=mix(lo,hi,1.-exp(-h*4.9));
-        vec2 p=ray.xz/(h+.06)*1.55;
-        float n=noise(p)*.52+noise(p*2.2)*.24+noise(p*4.4)*.15+noise(p*9.)*.09;
-        col=mix(col,mix(vec3(1.),lo,.45),smoothstep(.52,.79,n)*smoothstep(.01,.15,h)*(.83-night*.71));
+        vec2 uv=vec2(atan(ray.x,-ray.z)*.31831+.45,asin(h)*.795);
+        vec3 clouds=texture2D(skyPhoto,uv).rgb;
+        vec3 gradient=mix(lo,hi,1.-exp(-h*4.));
+        vec3 col=mix(clouds*mix(vec3(1.),vec3(.22,.26,.44),night),gradient,mix(.13,.77,max(night,rain)));
         float s=max(dot(ray,dir),0.);
-        col+=vec3(1.,.8,.5)*(pow(s,18.)*.48+pow(s,580.)*.8+smoothstep(.9995,.9998,s))*(1.-night);
+        col+=vec3(1.,.82,.61)*(pow(s,16.)*.58+pow(s,710.)*2.)*(1.-night)*(1.-rain);
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
       }`
@@ -163,21 +207,29 @@ export function atmosphere(scene,renderer,mats){
   const rand=seed(75),snow=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:0xffffff,size:.068,transparent:true,opacity:.78}));
   snow.geometry.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:4400*3},()=>rand()*58-29),3));
   scene.add(snow);
+  scene.userData.skyPhoto=mats.sky.image;
   let last=-1;
   return (bike,camera,mode,time,dt)=>{
     const [,hi,lo,fog,light,power,ambient,pos]=lighting[mode];
     if(mode!==last){
-      scene.fog.color.set(fog);scene.fog.density=mode===3?.012:.0062;
-      hemi.color.set(mode>=2?0xb9ceff:0xe6f1ff);hemi.groundColor.set(mode>=2?0xb0958a:0xe2c8ac);hemi.intensity=ambient;
+      scene.fog.color.set(fog);scene.fog.density=mode===3?.0105:mode===4?.008:.00465;
+      hemi.color.set((mode===2||mode===3)?0xb9ceff:0xe6f1ff);hemi.groundColor.set((mode===2||mode===3)?0xb0958a:0xe2c8ac);hemi.intensity=ambient;
       sun.color.set(light);sun.intensity=power;
       const u=sky.material.uniforms;
-      u.hi.value.set(hi);u.lo.value.set(lo);u.dir.value.set(...pos).normalize();u.night.value=+(mode>=2);
-      for(const id of ['shop','college','gothic','brick']){
-        mats[id].emissive.set(mode>=2?0x492d1c:0);mats[id].emissiveMap=mats[id].map;
+      u.hi.value.set(hi);u.lo.value.set(lo);u.dir.value.set(...pos).normalize();u.night.value=+(mode===2||mode===3);
+      u.rain.value=+(mode===4);
+      if(!renderer.software){
+        mats.road.roughness=mode===4?.26:.83;
+        mats.path.roughness=mode===4?.4:.91;
+      }
+      mats.road.color.setHex(mode===4?0x79818b:0xffffff);
+      mats.path.color.setHex(mode===4?0xbac1c8:0xffffff);
+      for(const id of ['shop','college','gothic','brick','parade','east','trinity','johns','wilkins']){
+        mats[id].emissive.set((mode===2||mode===3)?0x492d1c:0);mats[id].emissiveMap=mats[id].map;
         mats[id].needsUpdate=true;
       }
       mats.grass.color.set(mode===3?0xf1f7ff:0xffffff);
-      mats.grass.emissive.set(mode===3?0x828999:0);
+      mats.grass.emissive.set(mode===3?0xafbcc7:0);
       snow.visible=mode===3;
     }
     if(last!==mode||Math.hypot(sun.target.position.x-bike.x,sun.target.position.z-bike.z)>15){
