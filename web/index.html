@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#102e32">
-<title>Bike Cambridge</title>
+<title>Bike Cambridge · King’s College</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23143033'/%3E%3Cg fill='none' stroke='%23ffcd6a' stroke-width='2'%3E%3Ccircle cx='8' cy='19' r='6'/%3E%3Ccircle cx='24' cy='19' r='6'/%3E%3Cpath d='M8 19l5-9h7l-5 9-4-12H8m7 12H8M24 19L19 6h4'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="./src/style.css">
 </head>
@@ -45,15 +45,15 @@
       <span class="row"><i data-i="clock"></i><b id="time">0:00</b></span>
       <span class="row" title="Sprint energy"><i data-i="bolt"></i><span class="meter"><span id="effort"></span></span></span>
     </div>
-    <span id="gear">2</span>
+    <span id="gear">5 / 8</span>
   </button>
   <button id="minibtn" aria-label="Open Cambridge map">
     <canvas id="mini" width="360" height="360"></canvas><b>N</b><i data-i="expand"></i>
   </button>
-  <button id="hints" class="glass row" title="Show all controls">
-    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Ride</span>
-    <span><kbd>Space</kbd> Bell</span><span><kbd>V</kbd> Scenic ride</span><span><kbd>?</kbd> Controls</span>
-  </button>
+  <div id="launch">
+    <button id="intro" class="gold row"><i data-i="route"></i>Ride through King’s <kbd>V</kbd></button>
+    <button id="hints" class="glass row" title="Show all controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Ride</span><span><kbd>1–8</kbd> Gears</span><span><kbd>?</kbd> Help</span></button>
+  </div>
   <div id="touch">
     <div><button data-key="left" aria-label="Left"><i data-i="left"></i></button><button data-key="right" aria-label="Right"><i data-i="right"></i></button></div>
     <button id="bell" aria-label="Ring bell"><i data-i="bell"></i></button>
@@ -63,7 +63,7 @@
   <a id="attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · Overture Maps</a>
 </div>
 <div id="curtain">
-  <div class="splash"><div class="eyebrow">CAMBRIDGE &nbsp; / &nbsp; ENGLAND</div>
+  <div class="splash"><div class="eyebrow">KING’S COLLEGE &nbsp; / &nbsp; CAMBRIDGE</div>
     <h1>Bike Cambridge</h1>
     <progress id="load" max="100" value="3"></progress>
     <div id="status" role="status">Preparing the ride…</div>

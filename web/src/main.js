@@ -29,8 +29,8 @@ async function start(){
     return tile;
   }));
   const city=new City(graph,tiles.flat()),bike=new Bike(),save=readSave();
-  bike.set(44.6,132,.058);
-  const state={city,bike,save,trip:new Trip(city,bike,save),elevation,time:0,view:1,mode:0,orbit:-.224,pitch:.073,bell:0,paused:false,snap:true};
+  bike.set(44.4,144,.027);
+  const state={city,bike,save,trip:new Trip(city,bike,save),elevation,time:0,view:1,mode:0,orbit:-Math.min(.185,.06+.23*Math.max(0,innerWidth/innerHeight-1.42)),pitch:.095,bell:0,paused:false,snap:true};
   const sound=new Sound(save);
   progress(65,'Opening the college gates…');
   await new Promise(r=>setTimeout(r,20));

@@ -28,6 +28,18 @@ export function decodeTile(buffer, D) {
   });
 }
 
+// Local British National Grid metres. At Cambridge the grid is rotated
+// 1.67 degrees relative to true north. Align the square with the source
+// latitude/longitude box so the four corners are inside the surveyed map.
+export const pilot=Object.freeze({x:28,z:65,half:500,angle:-.0292});
+const cs=Math.cos(pilot.angle),sn=Math.sin(pilot.angle);
+export function inPilot(x,z){
+  const dx=x-pilot.x,dz=z-pilot.z;
+  return Math.max(Math.abs(cs*dx+sn*dz),Math.abs(cs*dz-sn*dx))<=pilot.half+1e-8;
+}
+export function fromMap(x,z){
+  return {x:pilot.x+cs*x-sn*z,z:pilot.z+sn*x+cs*z};
+}
 export const TAU = Math.PI * 2;
 export const clamp = (n, a, b) => Math.max(a, Math.min(n,b));
 export const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -52,15 +64,17 @@ export const sights = [
   ["Garret Hostel Bridge",-210,-55,.982,"Climb the little hump in the middle of the Backs."],
   ["The Backs",-356,-38,1.59,"Follow the avenue east, over the Cam towards Trinity Lane."],
   ["Bridge of Sighs",-101,-303.2,1.8,"Look north from Wren Bridge for the covered crossing at St John’s."],
-  ["Senate House",46,-37,1.5,"The classical Senate House stands beside the university church."],
+  ["Senate House",56.35,6,.023,"Look northwest over the iron railings for the pale stone columns of Senate House. Great St Mary’s is across the road."],
+  ["Gibbs Building",8.42,107.18,-1.705,"Look across the fountain and striped lawn to the white stone of Gibbs. The chapel is on your right."],
+  ["King’s Front Court",-59.45,107.1,.126,"Look north to the chapel, or follow the west path towards the river."],
 ].map(([name,x,z,yaw,note],id)=>({name,x,z,yaw,note,id}));
 
 // Absolute camera yaw and upward tilt on arrival. The bike itself stays
 // aligned to the street so it is safe to pedal out of the view.
-export const approaches={2:[79.25,-183,-.29],3:[61.7,-254,-.16]};
+export const approaches={0:[50.3,62,.123],2:[79.25,-183,-.29],3:[61.7,-254,-.16]};
 export const views=[
-  [-1.62,.23],[1.31,.19],[-1.15,.64],[-1.02,.665],[.97,.24],[-.03,.04],
-  [2.11,.128],[-.82,.055],[.54,.04],[1.01,.075],[1.22,.025],[1.58,.07],[.19,.035],[-2.04,.16],
+  [-1.76,.385],[1.31,.19],[-1.15,.64],[-1.02,.665],[.97,.24],[-.03,.04],
+  [2.11,.128],[-.82,.055],[.54,.04],[1.01,.075],[1.22,.025],[1.58,.07],[.19,.035],[-.72,.218],[-1.705,.131],[.55,.288],
 ];
 
 export const rides=[
@@ -121,6 +135,14 @@ function inside(t,x,z){
   return (u>=0&&v>=0&&w>=0)||(u<=0&&v<=0&&w<=0);
 }
 
+// The gate, screen and classical blocks have hand-built replacements.
+// Keep the real building outlines for collision and cartography.
+export function customBlock(x,z,h){
+  if(h>17.3&&h<17.5&&z>80&&z<156&&x>-82&&x< -55)return 'gibbs';
+  if(h>10.45&&h<10.55&&x>7&&x<45&&z> -36&&z< -17)return 'senate';
+  if(h>9.8&&h<9.96&&x>12&&x<29&&z>60&&z<149)return 'screen';
+  if(h>3.89&&h<4.03&&x> -262&&x< -239&&z> -73&&z< -56)return 'paddock';
+}
 // Market canopies were classified as blocks of flats by the pilot bake.
 function market(x,z,h){return x>122&&x<165&&z>-46&&z<15.5&&Math.abs(h-9.5)<.1}
 
@@ -167,6 +189,7 @@ export class City {
           // survey objects are not rooms with full-height brick walls.
           if(building && ((h>40 && t.ax<25 && t.az>38 && t.az<83)||market(t.ax,t.az,h)))continue;
           if(building && t.ax>26 && t.ax<42 && t.az>48 && t.az<82 && h<10)continue;
+          if(building&&customBlock((t.ax+t.bx+t.cx)/3,(t.az+t.bz+t.cz)/3,h)==='paddock')continue;
           tris.push(t);
           if(floor==='water_cam'||floor==='park_grass'){
             (floor==='water_cam'?this.water:this.lawn).add({ax:Math.min(t.ax,t.bx,t.cx),az:Math.min(t.az,t.bz,t.cz),
@@ -180,11 +203,21 @@ export class City {
           const s={...line(pos[a],pos[a+2],pos[b],pos[b+2]),h,low,kind:name.slice(9)};
           if(market(s.ax,s.az,h))continue;
           if(s.length<.05 || (s.ax>26 && s.ax<42 && s.az>48 && s.az<82 && h<10))continue;
+          s.model=customBlock((s.ax+s.bx)/2,(s.az+s.bz)/2,h);
+          if(s.model==='paddock')continue;
           this.walls.push(s);
+          if(s.model==='screen'&&s.az>90&&s.bz>90&&s.az<120&&s.bz<120)continue;
           if(low<1.7)this.solid.add(s,6);
         }
       }
     }
+    // Two solid halves of the gatehouse flank a 4 m vaulted passage.
+    const pt=(u,d)=>[19.57-.141*u+.99*d,105.74-.99*u-.141*d];
+    for(const side of [-1,1]){
+      for(const u of [2.02*side,11.8*side])this.solid.add(line(...pt(u,-4.68),...pt(u,4.68)),2);
+      for(const d of [-4.68,4.68])this.solid.add(line(...pt(2.02*side,d),...pt(11.8*side,d)),2);
+    }
+    this.block(-22.36,111.43,4.25);
     for(const b of bridges)for(const sign of [-1,1]){
       const x=b.uz*sign*b.width*.49,z=-b.ux*sign*b.width*.49;
       this.solid.add(line(b.ax+x,b.az+z,b.bx+x,b.bz+z),1);
@@ -195,7 +228,7 @@ export class City {
   connect(){
     for(const n of this.nodes.values()){n.links.length=0;n.connected=false}
     for(const s of this.roads){
-      s.closed=false;
+      s.closed=!inPilot(s.ax,s.az)||!inPilot(s.bx,s.bz);
       const steps=Math.ceil(s.length/.34);
       for(let i=0;i<=steps;i++){
         const t=s.length*i/steps;

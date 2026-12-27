@@ -1,9 +1,10 @@
+import {college,screen} from './kings.js';
 import {streets,paradeShop,corpusClock} from './parade.js';
-import {seed} from './cityData.js';
+import {seed,customBlock} from './cityData.js';
 import {Batch} from './materials.js';
 import * as T from 'three';
 
-const trim=0xe2cda9, dark=0x8a795f, ashlar=0xc7b189, iron=0x263438;
+const trim=0xe1d9c8, dark=0x8a795f, ashlar=0xcec4b0, iron=0x263438;
 function wall(batch,x,z,a,b,h,key='stone',repeat=1,bottom=.07,col=0xffffff,offset=0){
   batch.quad(key,[x,bottom,z],[a,bottom,b],[a,h,b],[x,h,z],col,repeat,1,offset);
 }
@@ -56,12 +57,16 @@ function chapel(B){
   const p=(u,v)=>[14.5+.991*u+.136*v,52-.136*u+.991*v];
   for(const sign of [-1,1]){
     const v=sign*10.75;
-    wall(B,...p(-89,v),...p(0,v),28.8,'gothic',4,2);
-    wall(B,...p(-89,v),...p(0,v),2.05,'stone',12);
+    wall(B,...p(-89,v),...p(0,v),28.84,'chapelSides',6,6.46);
+    wall(B,...p(-89,v),...p(0,v),6.48,'stone',14);
     for(let i=0;i<=12;i++){
       const [x,z]=p(-89*i/12,v);
-      B.box(x,14.6,z,1.15,29,1.9,ashlar,-.136);
-      for(const y of [2.3,10.6,20.3,27.8])B.box(x,y,z,1.34,.27,2.11,trim,-.136);
+      B.box(x,14.6,z,1.28,29,2.91,0xf2eadf,-.136,'rib');
+      if(i<12){
+        const q=t=>p((-i+t)*89/12,v+sign*.115);
+        wall(B,...q(-.88),...q(-.12),5.85,'gothic',.333,.84);
+      }
+      for(const y of [2.3,6.22,10.6,20.3,27.8])B.box(x,y,z,1.44,.25,3.04,trim,-.136);
       pinnacle(B,x,z,28,.57,34);
     }
     const [x,z]=p(-44.5,v);
@@ -75,44 +80,33 @@ function chapel(B){
     const point=v=>p(end,v);
     wall(B,...point(-10.8),...point(10.8),29.85,'stone',2);
     const offset=end>0?.25:-.25;
-    wall(B,...p(end+offset,-7.2),...p(end+offset,7.2),27.2,'east',1,3);
+    wall(B,...p(end+offset,-7.2),...p(end+offset,7.2),28.1,'rose',1,4.56);
     for(const h of [1.1,3.2,27.7,29.5])B.box(x,h,z,1.12,.42,22.4,trim,-.136);
     for(let i=-9;i<=9;i++){
       const [xx,zz]=p(end,i*1.08);B.box(xx,30.45,zz,.52,1.5,.29,ashlar,-.136);
     }
     for(const v of [-9,9]){
       const [X,Z]=point(v);
-      B.post(X,0,Z,2.34,30,0xc7b698,2.14);
+      for(let k=0;k<8;k++){
+        const pt=(i,h,r)=>[X+Math.cos(i*Math.PI/4)*r,h,Z+Math.sin(i*Math.PI/4)*r];
+        for(let j=0;j<3;j++)B.quad('rib',pt(k+1,j*10,2.48),pt(k,j*10,2.48),pt(k,j*10+10,2.48),pt(k+1,j*10+10,2.48));
+        B.quad('rib',pt(k+1,30,2.05),pt(k,30,2.05),pt(k,37,1.49),pt(k+1,37,1.49));
+      }
       for(const h of [2.1,8.2,16.9,23.5,28.4,29.7])B.post(X,h,Z,2.5,.42,trim,2.5);
       for(let i=0;i<8;i++){
         const xx=X+Math.cos(i*Math.PI/4)*2.25,zz=Z+Math.sin(i*Math.PI/4)*2.25;
-        B.post(xx,0,zz,.28,31,trim,.23,5);
+        B.post(xx,0,zz,.182,31,0xdbcdb3,.15,5);
         pinnacle(B,xx,zz,29,.34,36);
       }
-      pinnacle(B,X,Z,29,1.91,46);
+      pinnacle(B,X,Z,35,1.75,45.5);
+      for(let i=0;i<8;i++){
+        const x=X+1.71*Math.cos(i*Math.PI/4),z=Z+1.71*Math.sin(i*Math.PI/4);
+        B.post(x,30,z,.15,7.4,trim,.114,5);
+        pinnacle(B,x,z,36.86,.26,40);
+      }
     }
   }
-  // Wilkins screen and gatehouse, looking west across King's Parade
-  for(const [a,b] of [[62,96],[115,153]]){
-    const loc=t=>[16.4+(t-62)*.138,t];
-    wall(B,...loc(a),...loc(b),9.55,'gothic',(b-a)/13.5,1);
-    for(let v=a;v<b;v+=4.5){
-      const [x,z]=loc(v);pier(B,x,z,.69,10.5);
-    }
-    for(const h of [1.1,8.94,9.66]){
-      const [x,z]=loc((a+b)/2);
-      B.box(x,h,z,.79,.39,b-a+.4,trim,-.137);
-    }
-  }
-  B.box(20.2,8,106,8.8,16,17,ashlar,-.136,'stone');
-  wall(B,23.9,97.5,26.25,114.5,16.09,'wilkins',1,.14);
-  for(const h of [16.14])B.box(20,h,106,9.65,.42,17.65,trim,-.136);
-  for(let i=0;i<6;i++){
-    const v=-7.6+i*3.04;
-    if(Math.abs(v)>3)B.post(25.18+v*.137,.16,106+v,.106,15.92,0xb6a68b,.091);
-  }
-  for(const [x,z] of [[24,98],[26.3,114],[14,99],[16,115]])pier(B,x,z,2.5,18.5);
-  for(let j=-5;j<=5;j++)B.box(24.7+j*.18,16.77,106+j*1.35,.78,1,1,trim,-.136);
+  screen(B);
 }
 function church(B){
   B.box(86.1,6.7,-6,34,13.4,21.8,ashlar,-.1,'stone');
@@ -136,13 +130,6 @@ function church(B){
     B.box(91+i*4.2,6.4,4-i*.42,.84,13.5,1.61,trim,-.1);
   }
   wall(B,81,5,104,2.7,12.8,'gothic',2,1.22);
-  // Senate House colonnade
-  for(let i=0;i<10;i++){
-    const x=10+i*3.8,z=-17.5-i*.39;
-    B.post(x,.15,z,.43,10,trim,.34,10);
-    for(const y of [.24,9.78])B.box(x,y,z,1.13,.55,1.13,trim,-.1);
-  }
-  for(const y of [10.15,10.86])B.box(27,y,-19.2,36,.52,2.5,trim,-.1);
   // Trinity Great Gate and St John's
   for(const [x,z,a] of [[69.32,-186,-1.906],[54.2,-258,-1.56]]){
     B.box(x-3.2,8.4,z,16,16.8,7.8,0xae6b51,a,'stone');
@@ -179,6 +166,7 @@ export function buildCity(city,scene,mats){
       footway:['path',.052,5],road_cobble:['setts',.076,5],cycleway:['road',.066,5],roof:['roof',null,7]})[layer];
     for(const t of tris){
       const {ax,az,bx,bz,cx,cz,h}=t;
+      if(key==='roof'&&customBlock((ax+bx+cx)/3,(az+bz+cz)/3,h))continue;
       B.tri(key,[ax,y??h,az],[bx,y??h,bz],[cx,y??h,cz],0xffffff,[ax/scale,-az/scale],[bx/scale,-bz/scale],[cx/scale,-cz/scale]);
     }
   }
@@ -186,6 +174,7 @@ export function buildCity(city,scene,mats){
   const facades=new Set();
   for(const s of city.walls){
     const {ax,az,bx,bz,ux,uz,length,h,low}=s,x=(ax+bx)*.5,z=(az+bz)*.5;
+    if(s.model)continue;
     if((h>27&&x<22&&x>-84&&z>39&&z<83)||(h<3&&x>26&&x<41&&z>70&&z<85))continue;
     const signature=[ax,az,bx,bz].map(n=>Math.round(n*7)).join();
     if(facades.has(signature))continue;
@@ -217,15 +206,17 @@ export function buildCity(city,scene,mats){
       for(const j of [-.24,.24])B.post(x+uz*1.8+ux*j,h+3.1,z-ux*1.8+uz*j,.17,.67,0x99634b);
     }
   }
-  chapel(B);church(B);
+  const landmarks=new Batch(55);landmarks.landmark=true;
+  chapel(landmarks);church(landmarks);landmarks.emit(scene,mats);
+  college(scene,mats);
   for(const [a,b,w,d] of [[16,38,40,51],[41,48,46,51]]){
-    B.quad('grass',[14,.06,a],[50,.06,a],[47,.06,b],[14,.06,b],0xffffff,7,4);
+    B.quad('turf',[14,.06,a],[50,.06,a],[47,.06,b],[14,.06,b],0xffffff,7,4);
   }
-  B.quad('grass',[4,.065,24],[49.8,.065,24],[46.12,.065,51],[4,.065,51],0xd4dbcc,8,5);
-  B.quad('grass',[19,.066,51],[46,.066,51],[40.1,.066,99.7],[24,.066,99.7],0xbae1bc,5,9);
-  B.quad('grass',[24,.066,112],[39.65,.066,112],[38.14,.066,155],[23,.066,155],0xdce6ca,4,9);
-  B.quad('grass',[20,.042,66],[41,.042,62],[37,.042,96],[25,.042,96],0xc4dbad,3,4);
-  B.quad('grass',[26,.042,118],[37,.042,117],[36,.042,148],[29,.042,150],0xc8dfac,2,4);
+  B.quad('turf',[4,.065,24],[49.8,.065,24],[46.12,.065,51],[4,.065,51],0xd4dbcc,8,5);
+  B.quad('turf',[19,.066,51],[46,.066,51],[40.1,.066,99.7],[24,.066,99.7],0xbae1bc,5,9);
+  B.quad('turf',[24,.066,112],[39.65,.066,112],[38.14,.066,155],[23,.066,155],0xdce6ca,4,9);
+  B.quad('turf',[20,.042,66],[41,.042,62],[37,.042,96],[25,.042,96],0xc4dbad,3,4);
+  B.quad('turf',[26,.042,118],[37,.042,117],[36,.042,148],[29,.042,150],0xc8dfac,2,4);
   const ground=new T.Mesh(new T.PlaneGeometry(3000,3000),mats.path.clone());
   ground.material.vertexColors=false;ground.material.map=mats.path.map.clone();ground.material.map.repeat.set(510,510);
   ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);

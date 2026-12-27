@@ -1,9 +1,9 @@
-import {sights,rides,views,approaches,dist,clamp} from './cityData.js';
+import {sights,rides,views,approaches,pilot,fromMap,dist,clamp} from './cityData.js';
 import {formatTime,writeSave} from './ride.js';
 import {Scenic,tours} from './scenic.js';
 import {lighting} from './materials.js';
 import {icon,fillIcons} from './icons.js';
-import {cartography} from './cartography.js';
+import {cartography,pin} from './cartography.js';
 
 export const $=id=>document.getElementById(id);
 const labels=['Chase','Handlebars','High chase'];
@@ -39,8 +39,9 @@ export function interfaceFor(state,sound,resetCamera){
   }
   panel.oncancel=e=>{e.preventDefault();close()};
   panel.onclick=e=>{if(e.target===panel)close()};
-  function shift(n=bike.gear%3+1){
-    bike.gear=n;notify(['','Gear 1 · Hill','Gear 2 · City','Gear 3 · Fast'][n]);
+  function shift(n=bike.gear%8+1){
+    bike.gear=clamp(n,1,8);
+    notify('Ridgeback   ·   '+bike.gear+' / 8   ·   '+(bike.gear<4?'Climb':bike.gear<7?'City':'Fast'));
   }
   function cleanView(){
     const off=document.body.classList.toggle('clean');
@@ -84,8 +85,8 @@ export function interfaceFor(state,sound,resetCamera){
     <div>Check behind<b>Hold Q</b></div>
     <div>Camera &amp; time of day<b>C / T</b></div>
     <div>Map &amp; rides<b>M</b></div>
-    <div>Gears<b>1 / 2 / 3 or G</b></div>
-    <div>Scenic ride<b>V</b></div>
+    <div>Gears<b>1–8 or [ / ]</b></div>
+    <div>Through King’s<b>V</b></div>
     <div>Hide controls / full screen<b>H / X</b></div>
     <div>Return to the road<b>R</b></div>
     </div>
@@ -110,14 +111,14 @@ export function interfaceFor(state,sound,resetCamera){
   function map(){
     open(`<div class="atlas"><canvas id="atlas" width="1120" height="1120" aria-label="Cambridge destinations"></canvas></div>
     <aside><div class="eyebrow">${save.stamps.length} of ${sights.length} places visited</div>
-    <h2 id="panelTitle">Ride Cambridge</h2>
+    <h2 id="panelTitle">King’s College &amp; the Backs</h2><small class="note">Cambridge · 1 km × 1 km</small>
     <label><select id="place" aria-label="Destination">${sights.map(s=>'<option value="'+s.id+'">'+(s.id+1)+'. '+s.name+(save.stamps.includes(s.id)?' ✓':'')+'</option>').join('')}</select></label>
     <p id="detail" class="note"></p>
     <div class="buttons"><button id="jump" class="soft">Start here</button><button id="go" class="primary">Navigate</button></div>
     ${trip.target||state.scenic?'<button id="end">End '+(state.scenic?'scenic ride':'navigation')+'</button>':''}
     <h3>Scenic rides</h3>
     <p class="note">The bike pedals and steers for you. Drag to look around or take over with the riding controls.</p>
-    ${tours.map((r,j)=>'<button class="tour" data-scenic="'+j+'"><i>'+icon('camera')+'</i><span>'+r.name+'<small>'+r.caption+'</small></span><em>Ride</em></button>').join('')}
+    ${[tours[2],tours[0],tours[1]].map(r=>'<button class="tour" data-scenic="'+tours.indexOf(r)+'"><i>'+icon('camera')+'</i><span>'+r.name+'<small>'+r.caption+'</small></span><em>Ride</em></button>').join('')}
     <h3>Timed rides</h3>
     ${rides.map((r,j)=>{
       const places=[{x:r.start[0],z:r.start[1]},...r.stops.map(i=>sights[i])];
@@ -138,9 +139,9 @@ export function interfaceFor(state,sound,resetCamera){
     choose.value=trip.target?.id??0;choose.onchange=draw;draw();
     atlas.onclick=e=>{
       const box=atlas.getBoundingClientRect(),x=(e.clientX-box.left)/box.width-.5,z=(e.clientY-box.top)/box.height-.5;
-      const pt={x:x*1040+12,z:z*1040+25};
-      const s=sights.slice().sort((a,b)=>dist(a,pt)-dist(b,pt))[0];
-      if(dist(pt,s)<42){choose.value=s.id;draw()}
+      const pt=fromMap(x*2*pilot.half,z*2*pilot.half);
+      const s=sights.slice().sort((a,b)=>dist(pin(a),pt)-dist(pin(b),pt))[0];
+      if(dist(pt,pin(s))<42){choose.value=s.id;draw()}
     };
     $('jump').onclick=()=>{
       const p=sights[+choose.value];state.scenic=null;trip.cancel();bike.set(p.x,p.z,p.yaw);resetCamera();initial=true;
@@ -158,11 +159,12 @@ export function interfaceFor(state,sound,resetCamera){
   function reset(){state.scenic=null;bike.reset(city);initial=false;resetCamera();trip.reroute();notify('Back on the road')}
   function camera(){initial=false;state.view=(state.view+1)%3;resetCamera();notify(labels[state.view])}
   function bell(){sound.ring();state.bell=1;notify('Ring ring!')}
-  const actions={gears:shift,sound:toggleSound,light:changeTime,camera,pause,map,minibtn:map,navigation:map,hints:pause,brand:pause,bell};
+  const actions={intro:()=>scenic(2),gears:shift,sound:toggleSound,light:changeTime,camera,pause,map,minibtn:map,navigation:map,hints:pause,brand:pause,bell};
   for(const [id,act] of Object.entries(actions))$(id).onclick=()=>{$(id).blur();act()};
   const held={KeyW:'pedal',KeyS:'brake',KeyA:'left',KeyD:'right',ArrowUp:'pedal',ArrowDown:'brake',ArrowLeft:'left',ArrowRight:'right',ShiftLeft:'sprint',ShiftRight:'sprint',KeyQ:'rear'};
-  const presses={KeyG:shift,Digit1:()=>shift(1),Digit2:()=>shift(2),Digit3:()=>shift(3),
-    KeyH:cleanView,KeyX:full,KeyV:()=>state.scenic?stopTrail():scenic(0),KeyB:bell,Space:bell,KeyC:camera,KeyT:changeTime,KeyM:map,Escape:pause,KeyP:pause,Slash:pause,KeyR:reset,KeyF:toggleSound};
+  const presses={KeyG:shift,Digit1:()=>shift(1),Digit2:()=>shift(2),Digit3:()=>shift(3),Digit4:()=>shift(4),Digit5:()=>shift(5),Digit6:()=>shift(6),Digit7:()=>shift(7),Digit8:()=>shift(8),
+    BracketLeft:()=>shift(bike.gear-1),BracketRight:()=>shift(bike.gear+1),
+    KeyH:cleanView,KeyX:full,KeyV:()=>state.scenic?stopTrail():scenic(2),KeyB:bell,Space:bell,KeyC:camera,KeyT:changeTime,KeyM:map,Escape:pause,KeyP:pause,Slash:pause,KeyR:reset,KeyF:toggleSound};
   addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey)return;
     if(state.paused){
@@ -222,8 +224,9 @@ export function interfaceFor(state,sound,resetCamera){
   }
   function draw(){
     const p=city.nearest(bike.x,bike.z);
-    $('location').textContent=p.d>12?'College grounds':p.s.name||({cycleway:'Cycle path',path:'College path',setts:'College lane',tarmac:'Cambridge'})[p.s.type]||'Cambridge';
-    $('gear').textContent='G'+bike.gear;
+    const inCourt=bike.x> -65&&bike.x<16&&bike.z>68&&bike.z<153;
+    $('location').textContent=inCourt?'King’s Front Court':p.d>12?'College grounds':p.s.name||({cycleway:'Cycle path',path:'College path',setts:'College lane',tarmac:'Cambridge'})[p.s.type]||'Cambridge';
+    $('gear').textContent=bike.gear+' / 8';
     $('speed').textContent=Math.round(bike.v*3.6);
     $('speedarc').style.strokeDasharray=Math.max(1,bike.v*8)+' 100';
     $('trip').textContent=(bike.metres/1000).toFixed(2)+' km';
@@ -237,7 +240,7 @@ export function interfaceFor(state,sound,resetCamera){
       $('direction').style.transform='rotate('+guide.bearing+'rad)';
     }
     paint($('mini'),bike,trip,save);
-    $('hints').classList.toggle('dim',!!state.scenic||bike.metres>5&&bike.v>.4);
+    $('launch').hidden=!!state.scenic||!!trip.target||bike.metres>2||state.sight||!initial;
     sound.update(bike,state.paused,p.s.type==='setts',state.mode,state.time);
   }
   const rain=$('rain'),brush=rain.getContext('2d');

@@ -149,3 +149,19 @@ dialog .eyebrow{color:#27776c;margin-bottom:10px}
 }
 @media(max-width:670px),(pointer:coarse){.telemetry{scale:.73}#gear{font-size:18px}.telemetry .metrics{display:none}}
 @media(max-height:530px){.telemetry{scale:.61}#toast{top:77px}}
+#launch{position:absolute;left:50%;translate:-50%;bottom:31%;display:flex;align-items:stretch;gap:9px;white-space:nowrap}
+#launch #hints{position:static;translate:none;bottom:auto;gap:11px;padding:10px 15px}
+#launch kbd{border-color:currentColor;box-shadow:none}
+#intro{padding:0 18px;gap:10px;font-size:15px}
+#gear{white-space:nowrap;letter-spacing:.035em}
+.telemetry{gap:9px}.metrics .row{font-size:12px}
+@media(min-width:671px) and (pointer:fine){
+  .telemetry{scale:.88;transform-origin:bottom left}#minibtn{width:clamp(110px,10vw,145px)}
+  #navigation{top:calc(var(--space) + 72px)}
+}
+@media(max-width:820px),(pointer:coarse){
+  #intro{font-size:14px;min-height:41px}
+  #intro kbd{display:none}
+  #launch{bottom:34%}
+}
+@media(max-height:530px){#launch{bottom:28%}#intro{font-size:13px;min-height:34px}}

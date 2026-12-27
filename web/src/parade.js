@@ -71,11 +71,14 @@ export function paradeShop(B,s){
   const angle=Math.atan2(uz,ux),x=L/count;
   const beam=(u,y,d,l,t,v,col)=>B.box(...frame(u,y,d),l,t,v,col,angle);
   for(let i=0;i<count;i++){
+    const indexZ=az+uz*(i+.5)*x;
+    const variety=indexZ<31?0:indexZ<36?1:indexZ<41?2:indexZ<47?3:indexZ<53?4:indexZ<59?5:indexZ<69?3:indexZ<75?2:indexZ<80?5:-1;
     const id=(num+i*2)%6,left=i*x,right=(i+1)*x,mid=left+x/2;
     const shade=[0x4e1e22,0xc4ac8c,0x183939,0x241d17,0x3b4736,0x62191c][id];
     const u=bounds[id]+.002;
     const peak=Math.min(12.75,h),fascia=peak*.396;
-    B.quad('parade',frame(left,.133,.024),frame(right,.133,.024),frame(right,peak,.024),frame(left,peak,.024),0xffffff,bounds[id+1]-.003-u,1,u);
+    if(variety>=0)B.quad('house'+variety,frame(left,.133,.024),frame(right,.133,.024),frame(right,peak,.024),frame(left,peak,.024));
+    else B.quad('parade',frame(left,.133,.024),frame(right,.133,.024),frame(right,peak,.024),frame(left,peak,.024),0xffffff,bounds[id+1]-.003-u,1,u);
     if(peak<h)B.quad('brick',frame(left,peak,0),frame(right,peak,0),frame(right,h,0),frame(left,h,0),0xffffff,.5,.335,0,.655);
     beam(mid,.135,.08,x,.17,.29,0xa6a191);
     for(const t of [left+.063,right-.063])beam(t,fascia*.51,.07,.116,fascia,.137,shade);
@@ -90,7 +93,7 @@ export function paradeShop(B,s){
     const [px,,pz]=frame(left+.057,0,.14);
     B.post(px,.15,pz,.048,h-.12,0x302e2a);
     for(const y of [.5,fascia,h-.3])B.post(px,y,pz,.062,.1,0x504b47);
-    if(id===2||id===0||id===4){
+    if(variety<0&&(id===2||id===0||id===4)){
       const edge=left+x*.25;
       beam(edge,fascia+.15,.68,.048,.057,1.38,0x30261e);
       for(const d of [.44,1.17])beam(edge,fascia-.08,d,.024,.47,.026,0x201d1c);

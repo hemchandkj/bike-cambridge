@@ -52,7 +52,7 @@ function relief(source){
 }
 export async function palette(url,soft=false){
   const load=new T.TextureLoader();
-  const [atlas,elm,ground,landmark,shops,sky,gloves]=await Promise.all(['colleges','elm','ground','landmark','shops','sky','gloves'].map(id=>load.loadAsync(url('art/'+id+'.webp'))));
+  const [atlas,elm,ground,landmark,shops,sky,gloves,classical,chapel,front]=await Promise.all(['colleges','elm','ground','landmark','shops','sky','gloves','classical','chapel','shopsfront'].map(id=>load.loadAsync(url('art/'+id+'.webp'))));
   const textures={};
   for(const [i,kind] of ['college','brick','shop','gothic'].entries()){
     const w=atlas.image.width/2;
@@ -61,27 +61,61 @@ export async function palette(url,soft=false){
   atlas.dispose();
   elm.colorSpace=T.SRGBColorSpace;
   for(const id of ['setts','roof','water'])textures[id]=surface(id);
-  for(const [img,names,size] of [[ground,['road','path','stone','grass'],640],[landmark,['wilkins','trinity','johns','east'],896]]){
+  for(const [img,names,size] of [[ground,['road','path','stone','grass'],640],[landmark,['wilkins','trinity','johns','east'],896],
+    [classical,['gibbs','senate','passage','senateDoor'],768],
+    [chapel,['rose','chapelSides','rib','screen'],768]]){
     for(const [j,k] of names.entries()){
       const w=img.image.width/2,h=img.image.height/2;
       textures[k]=canvasMap(size,c=>c.drawImage(img.image,(j%2)*w+4,~~(j/2)*h+4,w-8,h-8,0,0,size,size));
     }
     img.dispose();
   }
+  for(let j=0;j<6;j++){
+    const w=front.image.width/3,h=front.image.height/2;
+    textures['house'+j]=canvasMap(576,c=>c.drawImage(front.image,(j%3)*w+6,~~(j/3)*h+5,w-12,h-10,0,0,576,576));
+  }
+  front.dispose();
+  // Neutral, lightly jointed Portland limestone, in four-metre sheets.
+  textures.portland=canvasMap(512,c=>{
+    const rng=seed(299);c.fillStyle='#bebcb5';c.fillRect(0,0,512,512);
+    for(let j=0;j<10;j++)for(let i=-1;i<6;i++){
+      const v=213+rng()*19;
+      c.fillStyle='rgb('+v+','+(v-1)+','+(v-7)+')';
+      c.fillRect((i+(j%2)*.5)*102.4,j*51.2,101.6,50.6);
+    }
+    for(let i=0;i<30000;i++){
+      c.fillStyle=rng()>.5?'#655f520d':'#fffefa36';
+      c.fillRect(rng()*512,rng()*512,rng()*3,rng()*3);
+    }
+  });
   for(const m of [sky,gloves,shops]){
     m.colorSpace=T.SRGBColorSpace;m.anisotropy=8;
   }
   sky.wrapS=T.RepeatWrapping; textures.parade=shops;
+  // Fine fescue for the mown courts, distinct from rough grass by the Cam.
+  textures.turf=canvasMap(512,c=>{
+    const rng=seed(709),data=c.createImageData(512,512);
+    for(let i=0;i<512*512;i++){
+      const x=i%512,y=i>>9;
+      const n=(rng()+rng()-.97)*35+Math.sin(x*.08+y*.02)*2+Math.sin(y*.37)*2;
+      data.data.set([114+n,149+n,74+n,255],i*4);
+    }
+    c.putImageData(data,0,0);
+    for(let i=0;i<26000;i++){
+      c.fillStyle=rng()>.47?'#e3dd8425':'#20341323';
+      c.fillRect(rng()*512,rng()*512,rng()+.36,rng()*3+.81);
+    }
+  });
   const result={};
   const mat=opts=>new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,...opts});
   for(const [k,map] of Object.entries(textures))result[k]=mat({map});
-  if(!soft)for(const name of ['stone','path','road','grass','parade','college','brick','wilkins','trinity','johns','east']){
+  if(!soft)for(const name of ['stone','path','road','grass','parade','college','brick','wilkins','trinity','johns','east','gibbs','senate','passage','senateDoor','rose','chapelSides','rib','screen','portland']){
     const map=textures[name];
     const roughness=name==='road'?.83:name==='east'?.36:.92;
     result[name]=new T.MeshStandardMaterial({map,roughness,vertexColors:true,side:T.DoubleSide,
       ...(map.isCanvasTexture&&name!=='grass'?{bumpMap:relief(map),bumpScale:name==='road'?.024:.048}:{})});
   }
-  for(const k of ['grass','path','road','setts'])textures[k].userData.floor=k;
+  for(const k of ['grass','turf','path','road','setts'])textures[k].userData.floor=k;
   result.sky=sky;result.gloves=gloves;
   result.plain=mat({});
   // Painted signs on each side of the hanging shop brackets.
@@ -134,7 +168,7 @@ export class Batch {
     const p=(a,b,t)=>[x+(c*a*w-s*t*d)*.5,y+b*h*.5,z+(s*a*w+c*t*d)*.5];
     const a=p(-1,-1,1),b=p(1,-1,1),e=p(1,-1,-1),f=p(-1,-1,-1);
     const A=p(-1,1,1),B=p(1,1,1),E=p(1,1,-1),F=p(-1,1,-1);
-    const repeat=key==='stone'?[w/5,h/5]:[],side=key==='stone'?[d/5,h/5]:[];
+    const repeat=(key==='stone'||key==='portland')?[w/5,h/5]:[],side=(key==='stone'||key==='portland')?[d/5,h/5]:[];
     this.quad(key,a,b,B,A,col,...repeat);this.quad(key,b,e,E,B,col,...side);this.quad(key,e,f,F,E,col,...repeat);
     this.quad(key,f,a,A,F,col,...side);this.quad(key,A,B,E,F,col);this.quad(key,a,f,e,b,col);
   }
@@ -155,7 +189,10 @@ export class Batch {
         geo.setAttribute(id,new T.Float32BufferAttribute(a,l));
       geo.computeVertexNormals();geo.computeBoundingSphere();
       const o=new T.Mesh(geo,mats[key]);
-      o.castShadow=!['path','road','grass','setts','water','dark','bulb'].includes(key);
+      // Keep the skyline beyond the detail cutoff on software renderers,
+      // especially when looking up the open fields from King's Bridge.
+      o.userData.landmark=this.landmark||['elm','college','brick','shop','willow'].includes(key);
+      o.castShadow=!['path','road','grass','turf','setts','water','dark','bulb'].includes(key);
       o.receiveShadow=true;
       group.add(o);
     }
@@ -165,7 +202,7 @@ export class Batch {
 const color=new T.Color();
 
 export const lighting=[
-  ['Afternoon',0x3d92ce,0xfff5d9,0xe6e3d8,0xffebd1,2.05,1.84,[52,69,74]],
+  ['Afternoon',0x709bc0,0xe7eff6,0xd4dfe8,0xfff8ea,2.16,2.14,[62,75,43]],
   ['Sunset',0x526c9f,0xffcd95,0xf6cfa8,0xffb56d,3,1.55,[-50,34,82]],
   ['Twilight',0x162854,0xed9d8b,0x747a9c,0xc3cbea,.81,1.18,[35,59,-44]],
   ['Christmas',0x172b51,0xa5bccc,0x96afc9,0xddeeff,1.08,1.51,[65,89,64]],
@@ -212,8 +249,8 @@ export function atmosphere(scene,renderer,mats){
   return (bike,camera,mode,time,dt)=>{
     const [,hi,lo,fog,light,power,ambient,pos]=lighting[mode];
     if(mode!==last){
-      scene.fog.color.set(fog);scene.fog.density=mode===3?.0105:mode===4?.008:.00465;
-      hemi.color.set((mode===2||mode===3)?0xb9ceff:0xe6f1ff);hemi.groundColor.set((mode===2||mode===3)?0xb0958a:0xe2c8ac);hemi.intensity=ambient;
+      scene.fog.color.set(fog);scene.fog.density=mode===3?.0105:mode===4?.007:.00248;
+      hemi.color.set((mode===2||mode===3)?0xb9ceff:0xf3f7ff);hemi.groundColor.set((mode===2||mode===3)?0xb0958a:0xebe4dc);hemi.intensity=ambient;
       sun.color.set(light);sun.intensity=power;
       const u=sky.material.uniforms;
       u.hi.value.set(hi);u.lo.value.set(lo);u.dir.value.set(...pos).normalize();u.night.value=+(mode===2||mode===3);
@@ -228,6 +265,7 @@ export function atmosphere(scene,renderer,mats){
         mats[id].emissive.set((mode===2||mode===3)?0x492d1c:0);mats[id].emissiveMap=mats[id].map;
         mats[id].needsUpdate=true;
       }
+      mats.turf.emissive.set(mode===3?0xafbcc7:0);
       mats.grass.color.set(mode===3?0xf1f7ff:0xffffff);
       mats.grass.emissive.set(mode===3?0xafbcc7:0);
       snow.visible=mode===3;

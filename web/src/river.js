@@ -135,8 +135,8 @@ function margins(city,mats,scene){
     }
   });
   const willow=new T.MeshLambertMaterial({map:leaf,alphaTest:.45,vertexColors:true,side:T.DoubleSide});
-  for(const [x,z,h] of [[-222,-23,11],[-219,1,13],[-217,19,11],[-233,-102,14],[-214,77,12],[-211,131,13],[-205,185,11],[-158,298,10],[-111,-326,8]]){
-    if(city.wall(x,z,.6)||city.nearest(x,z).d<1.85)continue;
+  for(const {x,z,h,willow:weeping} of city.trees||[]){
+    if(!weeping)continue;
     B.post(x,.03,z,.51,h*.8,0x574537,.096);
     B.shadow(x,.095,z,6);
     for(let i=0;i<26;i++){

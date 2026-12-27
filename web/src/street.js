@@ -1,5 +1,6 @@
 import {Batch} from './materials.js';
-import {line,seed,bridges,arch,TAU,dist} from './cityData.js';
+import {line,seed,bridges,TAU} from './cityData.js';
+import {specimens} from './trees.js';
 import * as T from 'three';
 
 const iron=0x203030,stone=0xd1bb96;
@@ -21,44 +22,109 @@ function parked(B,x,z,a,color){
     B.quad('plain',pt(u+tx,y+ty,d),pt(u-tx,y-ty,d),pt(v-tx,h-ty,d),pt(v+tx,h+ty,d),c);
   }
   for(const v of [-.55,.55]){
-    for(let i=0;i<20;i++){
-      const p=k=>[v+Math.cos(k*TAU/20)*.34,.432+Math.sin(k*TAU/20)*.34];
-      tube(...p(i),...p(i+1),.026,0x292927);
-      if(i%2===0)tube(v,.432,...p(i),.004,0xb5b5b1);
+    for(let i=0;i<28;i++){
+      const p=(k,r)=>[v+Math.cos(k*TAU/28)*r,.432+Math.sin(k*TAU/28)*r];
+      tube(...p(i,.34),...p(i+1,.34),.02,0x222423);
+      tube(...p(i,.311),...p(i+1,.311),.009,0x938f8d);
+      if(i>0&&i<14&&color!==0x954332)tube(...p(i,.379),...p(i+1,.379),.012,0x383a39);
+      if(i%2===0)tube(v,.432,...p(i,.31),.0027,0xb5b5b1);
     }
-    tube(v,.432,-.14,1,.023,color);tube(v,.432,-.07,.38,.024,color);
+    B.box(...pt(v,.432),.055,.055,.132,0x858c8d,a);
   }
-  tube(-.14,1,-.07,.38,.026,color);tube(-.13,.9,.38,.9,.027,color);
-  tube(.55,.43,.33,1.18,.022,color);tube(-.07,.38,.38,.9,.023,color);
-  B.box(...pt(-.16,1.03),.3,.09,.17,0x513521,a);
-  B.box(...pt(.33,1.18),.04,.04,.53,iron,a);
+  // Rear triangle, fork, step-through or diamond frame, rack and drivetrain.
+  const low=color===0x1e605d||color===0x6f7977;
+  tube(-.55,.432,-.139,.878,.012,color);tube(-.55,.432,-.027,.382,.016,color);
+  tube(-.157,1.01,-.027,.382,.019,color);tube(-.118,low?.548:.795,.343,.901,.018,color);
+  tube(.55,.432,.385,.752,.019,iron);tube(.385,.752,.317,1.071,.019,color);
+  tube(-.027,.382,.385,.752,.027,color);
+  for(let j=0;j<14;j++){
+    const ring=i=>[-.027+.094*Math.cos(i*TAU/14),.38+.094*Math.sin(i*TAU/14)];
+    tube(...ring(j),...ring(j+1),.013,iron,.051);
+  }
+  tube(-.55,.474,-.027,.473,.005,iron,.05);
+  tube(-.55,.389,-.027,.288,.005,iron,.05);
+  for(const sign of [-1,1]){
+    tube(-.027,.38,.071*sign-.027,.38+.12*sign,.011,0x8c8e8d,sign*.071);
+    B.box(...pt(.071*sign-.027,.38+.12*sign,sign*.109),.082,.022,.089,iron,a);
+    B.box(...pt(.31,1.076,sign*.22),.047,.042,.151,0x1f1e1c,a);
+  }
+  if(low){
+    B.box(...pt(-.536,.847),.426,.024,.139,iron,a);
+    tube(-.55,.432,-.71,.844,.009,iron);tube(-.55,.432,-.41,.844,.009,iron);
+    B.box(...pt(-.745,.817),.047,.064,.071,0xb82116,a);
+  }
+  B.box(...pt(-.174,1.02),.247,.057,.145,low?0x513521:0x222325,a);
+  B.box(...pt(.317,1.07),.027,.027,.51,0x777979,a);
   B.shadow(x,.108,z,.68);
 }
+// The lane between Trinity Paddocks and Clare runs on a narrow causeway.
+// Fence, hedge and lights are offset from the sloping line of the mapped path.
+function hostelLane(B,city){
+  const s=line(-359.4,-37.81,-230.21,-42.98);
+  const at=(t,d)=>[s.ax+t*s.ux-d*s.uz,s.az+t*s.uz+d*s.ux];
+  const angle=Math.atan2(s.uz,s.ux),dark=0x232e2e;
+  for(const side of [-1,1]){
+    const d=side*1.69,from=3,to=s.length-1,w=to-from;
+    const [a,b]=at(from,d),[u,v]=at(to,d);
+    city.solid.add(line(a,b,u,v),1);
+    const [x,z]=at(from+w/2,d);
+    B.box(x,.186,z,w,.22,.32,0xb9b6a7,angle,'stone');
+    for(const h of [.53,.91])B.box(x,h,z,w,.035,.038,dark,angle);
+    for(let t=from;t<to;t+=2.39){
+      const [i,j]=at(t,d);
+      B.box(i,.636,j,.058,.78,.058,dark,angle);
+      B.box(i,.99,j,.085,.07,.085,dark,angle);
+    }
+  }
+  for(const t of [15,43,71,99,125]){
+    const [x,z]=at(t,2.08);
+    lamp(B,x,z);city.block(x,z);
+  }
+  // The evergreen hedge screens the garden south of the lane. Vary the
+  // silhouette and use small parts of the leaf canopy as a surface atlas.
+  const leaf=seed(873);
+  for(let t=10;t<s.length-3;t+=3.85){
+    const point=(u,h,d)=>{const [x,z]=at(t+u,d);return [x,h,z]};
+    const height=3.37+.47*leaf(),u=.19+.21*leaf(),v=.35+.13*leaf();
+    B.quad('grass',point(0,.012,3.82),point(3.85,.012,3.82),
+      point(3.85,height-.45,3.84),point(0,height-.45,3.84),0x6d795b,.62,.66,u,v);
+    for(let i=0;i<2;i++){
+      const d=3.21+i*.27+.12*leaf();
+      B.quad('elm',point(-.48,.012,d),point(4.37,.012,d),point(4.26,height,d+.18),
+        point(-.42,height,d+.18),i?0x65744a:0x839772,.34,.23,u,v+.09*i);
+    }
+    // Ragged outer shoots over the clipped crown and at the ditch margin.
+    for(let j=0;j<8;j++){
+      const k=j*.5,d=2.08+leaf()*.6,h=.31+leaf()*.54;
+      B.quad('elm',point(k-.27,.03,d-.09),point(k+.62,.03,d+.16),
+        point(k+.62,h,d+.28),point(k-.27,h,d+.09),0x8da669,.46,.46,u,.54);
+      const offset=3.32+leaf()*.17,peak=height+leaf()*.48;
+      B.quad('elm',point(k-.25,height-.45,offset),point(k+.74,height-.45,offset+.02),
+        point(k+.74,peak,offset-.1),point(k-.25,peak,offset),0x829465,.51,.39,u,.61);
+    }
+  }
+}
+
 export function streetLife(scene,city,mats){
   const B=new Batch(66),rand=seed(3551);
-  for(const s of bridges)bridge(B,s);
+  const crossings=new Batch(60);crossings.landmark=true;
+  for(const s of bridges)bridge(crossings,s);
+  crossings.emit(scene,mats);
   city.block(105,-356,7.8);
-  const trees=[];
-  function tree(x,z,h,force=false){
-    if(!force&&x>16&&x<52&&z>32&&z<160)return;
-    if(!force&&(city.nearest(x,z).d<4||city.wall(x,z,2)||city.wet(x,z)||!city.grass(x,z)))return;
-    if(trees.some(p=>dist(p,{x,z})<7))return;
-    trees.push({x,z});city.block(x,z,.25);
-    const color=rand()>.5?0xc4d7aa:0xe1e6cf;
+  city.trees=specimens(city);
+  const foliage=seed(420);
+  for(const {x,z,h,willow} of city.trees){
+    city.block(x,z,willow?.45:.28);
+    if(willow)continue;
+    const color=[0xc6d7be,0xe8ead1,0xb7cbb5,0xe1ead2][Math.floor(foliage()*4)];
+    const phase=foliage()*TAU,k=h*(.36+foliage()*.1);
     for(let j=0;j<3;j++){
-      const a=j*Math.PI/3+z,k=h*(.43+rand()*.09),u=k*Math.cos(a),v=k*Math.sin(a);
-      B.quad('elm',[x-u,-.21,z-v],[x+u,-.21,z+v],[x+u,h,z+v],[x-u,h,z-v],color);
+      const a=phase+j*Math.PI/3,u=k*Math.cos(a),v=k*Math.sin(a);
+      B.quad('elm',[x-u,-.13,z-v],[x+u,-.13,z+v],[x+u,h,z+v],[x-u,h,z-v],color);
     }
-    B.shadow(x,.103,z,h*.45);
+    B.shadow(x,.102,z,h*.46);
   }
-  for(let i=0;i<2450;i++)tree(rand()*950-450,rand()*1000-460,9+rand()*11);
-  for(const [x,z,h] of [[27,30,15.9],[15,12,12],[-232,-48,14],[-226,-34,11],[-242,-24,13],[-239,-56,13],[58,-64,11],[59,-88,10],[-5,134,12],[-234,67,16],[-215,91,14],[-215,124,14],[-162,113,15],[-159,158,12],[-233,6,15]])tree(x,z,h,true);
-  for(let j=0;j<21;j++){
-    const z=-148+15*j;
-    tree(-236+(z+148)*.10,z+rand()*5,13+rand()*7);
-    tree(-259+rand()*13,z+rand()*3,10+rand()*9);
-  }
-  for(let i=0;i<8;i++)for(const j of [-1,1])tree(-343+i*14,-39+j*5.6,14+rand()*6,true);
+  hostelLane(B,city);
   for(const s of city.roads){
     if(!s.paved||s.length<13||s.name==='King’s Parade')continue;
     for(let t=7;t<s.length-4;t+=29){
@@ -67,7 +133,7 @@ export function streetLife(scene,city,mats){
       lamp(B,x,z);city.block(x,z);
     }
   }
-  for(const [x,z] of [[40.7,141],[41.8,117],[43.9,88],[47,56],[50.6,28],[51.22,3],[51,-20],[52.48,95],[55,67],[51.5,121]]){
+  for(const [x,z] of [[40.7,141],[41.8,117],[43.9,88],[47,56],[50.6,28],[51.22,7.4],[51,-20],[52.48,95],[55,67],[51.5,121]]){
     lamp(B,x,z);city.block(x,z);
   }
   function fence(ax,az,bx,bz){
@@ -117,8 +183,8 @@ export function streetLife(scene,city,mats){
   }
   B.emit(scene,mats);
   const festive=new T.Group();scene.add(festive);
-  // Festive evergreen near the railings and garlands across the market.
-  for(const [x,z,h] of [[34,120,7.7],[136,-20,10],[30,-2,8]]){
+  // A single festive evergreen in the market. Keep the college lawns clear.
+  for(const [x,z,h] of [[147,-37,9]]){
     for(let i=0;i<5;i++)B.post(x,.42+h*i*.139,z,h*(.3-i*.039),h*.42,0x19483a,0,11);
     for(let i=0;i<106;i++){
       const t=rand()*.84,r=h*(.31-t*.26),a=i*2.4;

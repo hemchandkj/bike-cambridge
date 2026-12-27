@@ -92,7 +92,7 @@ for(const [i,ride] of rides.entries())test(ride.name+' has a clear course and re
   assert.equal(new Set(save.stamps).size,save.stamps.length);
 });
 
-test('all 182 directed landmark routes stay clear of walls and rails',()=>{
+test('all 240 directed landmark routes stay clear of walls and rails',()=>{
   for(const a of sights)for(const b of sights){
     if(a===b)continue;
     const path=city.route(a,b);
@@ -108,10 +108,10 @@ test('all 182 directed landmark routes stay clear of walls and rails',()=>{
 
 import {Scenic,tours} from '../src/scenic.js';
 for(const [id,tour] of tours.entries())test(tour.name+' reaches the finish under pedal power and stops',()=>{
-  for(const gear of [1,2,3]){
+  for(const gear of [1,2,3,4,5,6,7,8]){
     const b=new Bike(),guide=new Scenic(b,id);
     b.gear=gear;
-    for(let i=0;i<15000&&!guide.done;i++){
+    for(let i=0;i<21000&&!guide.done;i++){
       b.step(.01,guide.input(b),city,message=>assert.fail(message+' at '+b.x+', '+b.z));
       if(id===1&&b.x< -190&&i%20===0){
         const near=city.nearest(b.x,b.z);
@@ -124,18 +124,18 @@ for(const [id,tour] of tours.entries())test(tour.name+' reaches the finish under
 });
 test('lower gears accelerate faster and turn the cranks faster at a given speed',()=>{
   const speeds=[],cadences=[];
-  for(const gear of [1,2,3]){
+  for(const gear of [1,2,3,4,5,6,7,8]){
     const b=new Bike();b.gear=gear;
     for(let i=0;i<50;i++)b.step(.01,{pedal:true},city,assert.fail);
     speeds.push(b.v);
     for(let i=0;i<80;i++){b.v=4;b.step(.01,{pedal:true},city,assert.fail)}
     cadences.push(b.cadence);
   }
-  for(const values of [speeds,cadences])assert.ok(values[0]>values[1]&&values[1]>values[2]);
+  for(const values of [speeds,cadences])for(let j=1;j<8;j++)assert.ok(values[j-1]>values[j]);
 });
 test('the opening straight passes the chapel with no input except pedalling',()=>{
-  const b=new Bike();b.set(44.6,132,.058);let nearest=Infinity;
-  for(let i=0;i<2400;i++){
+  const b=new Bike();b.set(44.4,144,.027);let nearest=Infinity;
+  for(let i=0;i<2500;i++){
     b.step(.01,{pedal:true},city,assert.fail);
     nearest=Math.min(nearest,dist(b,sights[0]));
   }
@@ -143,15 +143,45 @@ test('the opening straight passes the chapel with no input except pedalling',()=
 });
 
 import {approaches,views} from '../src/cityData.js';
-test('all fourteen sightseeing camera positions leave room to start riding',()=>{
+test('all sixteen sightseeing camera positions leave room to start riding',()=>{
   assert.equal(sights.length,views.length);
   for(const p of sights){
     const b=new Bike();b.set(...(approaches[p.id]??[p.x,p.z,p.yaw]));
     assert.ok(!city.wall(b.x,b.z,.51),p.name);
-    if(approaches[p.id]){
+    if(approaches[p.id]||p.name==="Senate House"){
       for(let i=0;i<520;i++)b.step(.01,{pedal:true},city,assert.fail);
       assert.ok(b.metres>13);
     }
     assert.ok(views[p.id].every(Number.isFinite));
   }
+});
+
+import {inPilot,fromMap,pilot,project} from '../src/cityData.js';
+test('the north-aligned riding area measures 1,000 m on all four edges',()=>{
+  assert.equal(pilot.half,500);
+  for(const sign of [-1,1])for(const side of [-1,1]){
+    const c=fromMap(sign*500,side*500),neighbour=fromMap(sign*500,-side*500);
+    assert.ok(Math.abs(dist(c,neighbour)-1000)<1e-7);
+    assert.ok(inPilot(c.x,c.z));
+    for(const p of [fromMap(sign*500.01,side*500),fromMap(sign*500,side*500.01)])
+      assert.ok(!inPilot(p.x,p.z));
+  }
+  for(const {ax,az,bx,bz,closed} of city.roads)if(!closed)
+    assert.ok(inPilot(ax,az)&&inPilot(bx,bz));
+});
+test('keep trees on dry ground, off the routes and out of the open college lawns',()=>{
+  assert.ok(city.trees.length>0);
+  for(const {x,z} of city.trees){
+    assert.ok(city.grass(x,z)&&!city.wet(x,z));
+    assert.ok(!(x>=-202&&x<=61&&z>=-66&&z<210));
+    for(const s of city.network.near(x,z))assert.ok(project(s,x,z).d>=s.width/2+1.15);
+  }
+});
+test('a player can pedal through Wilkins Gate and the sides of the arch are solid',()=>{
+  const b=new Bike();
+  b.set(44.4,102.43,Math.atan2(-35.98,-4.75));
+  for(let i=0;i<1500&&b.x>9;i++)b.step(.01,{pedal:true},city,assert.fail);
+  assert.ok(b.x<=9&&Math.abs(b.z-107)<1.4,'ended at '+b.x+', '+b.z);
+  assert.ok(!city.wall(19.57,105.74,.46));
+  for(const sign of [-1,1])assert.ok(city.wall(19.57,105.74+2.05*sign,.46));
 });

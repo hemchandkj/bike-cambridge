@@ -1,9 +1,9 @@
-import {clamp, turn, dist, elevation, sights, rides} from './cityData.js';
+import {clamp, turn, dist, elevation, sights, rides, inPilot} from './cityData.js';
 
 // Steering is expressed at the front axle. Integrate the rear wheel path in small
 // increments so the wheel cannot tunnel through a wall on a slow frame.
 export class Bike {
-  gear=2; braking=false; metres=0; movingTime=0; cadence=0; crank=0; steering=0; roll=0; effort=1;
+  gear=5; braking=false; metres=0; movingTime=0; cadence=0; crank=0; steering=0; roll=0; effort=1;
   set(x,z,yaw){
     Object.assign(this,{x,z,yaw,v:0,braking:false,steering:0,roll:0,cadence:0,bump:0,grade:0,ground:elevation(x,z)});
   }
@@ -28,9 +28,11 @@ export class Bike {
     // continue to act while coasting. Power falls away at high cadence.
     this.braking=!!key.brake&&v>.04;
     const drive=key.pedal&&!key.brake;
-    const gearing=[0,1.32,1,.78][this.gear];
+    // 40-tooth chainring, 11–45 cassette and a nominal 700×45 tyre.
+    const ratio=[45,35,27,22,18,15,13,11][this.gear-1]/40;
+    const gearing=.45+ratio*1.22;
     const thrust=drive?Math.min((effort?3.25:2.05)*gearing,(effort?6.2:3.4)/Math.max(v,1))*
-      clamp(((effort?12.4:8.3)/Math.sqrt(gearing)-v)*.65,0,1):0;
+      clamp(((effort?14.2:10.42)-v*ratio/.356)*.72,0,1):0;
     const dx=Math.sin(yaw),dz=-Math.cos(yaw);
     this.grade=elevation(x+dx*.5,z+dz*.5)-elevation(x-dx*.5,z-dz*.5);
     const resistance=(grass?.75:rough?.21:.115)+.0043*v*v+9.81*this.grade;
@@ -48,12 +50,12 @@ export class Bike {
     this.yaw=turn(yaw+omega*h);
     this.roll+=(Math.atan(omega*v/9.81)*.77-this.roll)*(1-Math.exp(-h*7));
     const travel=this.v*h;
-    this.cadence+=((drive?Math.min(11.8,this.v*1.46*gearing):0)-this.cadence)*(1-Math.exp(-h*8));
+    this.cadence+=((drive?Math.min(14.5,this.v*ratio/.356):0)-this.cadence)*(1-Math.exp(-h*8));
     this.crank+=this.cadence*h;
     this.bump=rough?Math.sin(this.metres*32)*Math.min(.009,v*.002):0;
     if(!travel)return;
     const nx=x+travel*Math.sin(this.yaw),nz=z-travel*Math.cos(this.yaw);
-    const edge=nx< -450||nx>515||nz< -490||nz>554;
+    const edge=!inPilot(nx,nz);
     const wall=city.wall(nx,nz,.44);
     let water=false;
     if(city.wet(nx,nz)&&elevation(nx,nz)===0){
