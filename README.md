@@ -1,6 +1,8 @@
 # Bike Cambridge
 This is my hobby project, in which I am trying to recreate the Cambridge University biking experience as realistically as possible. This project is currently a 1 km by 1 km pilot, but later I am planning to expand it throughout Cambridge city and am actively looking for contributors. Feel free to get in touch if you are interested in collaborating on this project.
-Begin on King’s Parade, ride north past the chapel, or cross Garret Hostel Bridge towards the Backs. This is a free-roaming 3D game set in a 1 km × 1 km square around King’s College. It uses the road graph and all 30 city tiles from Hem Chand’s original prototype.
+
+Begin on King’s Parade, ride north past the chapel, or cross Garret Hostel Bridge towards the Backs. This is a free-roaming 3D game set in a 1 km × 1 km square around King’s College. It uses the road graph and all 30 city tiles from my original prototype.
+
 ## Your first ride
 Hold **W** to pedal. Release it to coast, and brake before turning into a narrow lane. You start over the handlebars. Press **C** to cycle through two chase cameras and back to the saddle. Open **Rides & map** with **M**. Choose any of 16 places, then **Navigate** for directions or **Start here** to see the view from that spot. Follow the gold dots to the next ring. The route updates if you take another turn.
 For a guided introduction, press **V**. Ride through Wilkins Gate, look across the Front Court towards the Henry VI fountain, Gibbs Building and chapel, then follow the path to King’s Bridge. The other two scenic rides on the map take you north past Senate House, Trinity and St John’s to the Round Church, or across Garret Hostel Bridge with a glance along the Cam. Drag to look around. Pedal, brake or steer to take over at any time.
